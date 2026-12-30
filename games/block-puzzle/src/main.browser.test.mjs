@@ -35,6 +35,8 @@ try {
     await page.waitForFunction(() => {
       return document.querySelector('[data-sound="ambience"]').currentTime > 0;
     });
+    const music = page.locator('[data-sound="ambience"]');
+    assert.match(await music.getAttribute('src'), /ambience-v2\.wav$/);
     assert.equal(await slot(2).getAttribute('aria-pressed'), 'true');
     await press(cell(0));
     assert.equal(await slot(2).isDisabled(), true);

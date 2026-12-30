@@ -4,9 +4,9 @@ const KEY = 'block-puzzle-audio-v1';
 const EFFECTS = ['place', 'invalid', 'clear-1', 'clear-2', 'clear-3', 'clear-4', 'finish'];
 
 export function createSound(root) {
-  const makeAudio = (name, volume, loop = false) => {
+  const makeAudio = (name, volume, loop = false, version = 1) => {
     const element = root.createElement('audio');
-    element.src = new URL(`../../assets/audio/${name}-v1.wav`, import.meta.url).href;
+    element.src = new URL(`../../assets/audio/${name}-v${version}.wav`, import.meta.url).href;
     element.volume = volume;
     element.loop = loop;
     element.preload = 'auto';
@@ -15,7 +15,7 @@ export function createSound(root) {
     root.body.append(element);
     return element;
   };
-  const music = makeAudio('ambience', 0.48, true);
+  const music = makeAudio('ambience', 0.48, true, 2);
   const effects = new Map(EFFECTS.map((name) => [name, makeAudio(name, 0.63)]));
   let preferences = { bgm: true, se: true };
   try {

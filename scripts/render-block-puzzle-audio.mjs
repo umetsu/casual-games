@@ -53,25 +53,38 @@ function voice(note, start, duration, gain, attack = 0.009, release = 0.14, deca
 }
 
 function ambience() {
-  const bar = 3;
-  const chords = [
-    [50, 57, 62, 66, 69, 76],
-    [47, 54, 59, 62, 66, 73],
-    [43, 55, 59, 62, 66, 74],
-    [45, 57, 62, 64, 69, 71],
+  // A bright, gently bouncing D-major loop at 108 BPM.
+  const beat = 60 / 108;
+  const bars = [
+    { bass: 50, chord: [62, 66, 69], melody: [74, 78, 76, 81, 78, 76] },
+    { bass: 49, chord: [61, 64, 69], melody: [73, 76, 81, 79, 76, 73] },
+    { bass: 47, chord: [59, 62, 66], melody: [71, 74, 78, 76, 74, 78] },
+    { bass: 43, chord: [59, 62, 67], melody: [79, 74, 76, 83, 81, 79] },
+    { bass: 52, chord: [59, 64, 67], melody: [76, 79, 78, 83, 79, 76] },
+    { bass: 45, chord: [61, 64, 69], melody: [73, 76, 81, 76, 79, 76] },
+    { bass: 42, chord: [62, 66, 69], melody: [78, 81, 86, 81, 78, 76] },
+    { bass: 45, chord: [61, 64, 69], melody: [73, 76, 79, 76, 73, 76] },
   ];
-  const pattern = [2, 4, 3, 5, 4, 3];
+  const melodyBeats = [0, 0.5, 1.5, 2, 3, 3.5];
   const voices = [];
-  for (const [index, chord] of chords.entries()) {
-    const start = index * bar;
-    for (const note of chord.slice(0, 4)) {
-      voices.push(voice(note, start, bar - 0.02, 0.075, 0.24, 0.45, 4.5));
+  for (const [index, bar] of bars.entries()) {
+    const start = index * 4 * beat;
+    for (const offset of [0, 2]) {
+      voices.push(voice(bar.bass, start + offset * beat, beat * 1.4, 0.16, 0.014, 0.1, 0.35));
     }
-    for (const [step, pitch] of pattern.entries()) {
-      voices.push(voice(chord[pitch], start + 0.12 + step * 0.45, 0.57, 0.1));
+    for (const offset of [0.5, 1.5, 2.5, 3.5]) {
+      for (const note of bar.chord) {
+        voices.push(voice(note, start + offset * beat, beat * 0.43, 0.048, 0.006, 0.07, 0.2));
+      }
+    }
+    for (const [step, note] of bar.melody.entries()) {
+      const length = step === 1 || step === 3 ? 0.84 : 0.42;
+      voices.push(
+        voice(note, start + melodyBeats[step] * beat, beat * length, 0.19, 0.009, 0.08, 0.27),
+      );
     }
   }
-  return wave(bar * chords.length, voices);
+  return wave(4 * beat * bars.length, voices);
 }
 
 function chime(notes) {
@@ -81,7 +94,7 @@ function chime(notes) {
 
 function renderAudio() {
   return {
-    'ambience-v1.wav': ambience(),
+    'ambience-v2.wav': ambience(),
     'place-v1.wav': wave(0.14, [voice(58, 0, 0.14, 0.4, 0.004, 0.06, 0.06)]),
     'invalid-v1.wav': wave(0.18, [voice(43, 0, 0.18, 0.16, 0.008, 0.09, 0.08)]),
     'clear-1-v1.wav': chime([72, 76]),
