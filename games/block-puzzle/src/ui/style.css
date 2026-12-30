@@ -215,6 +215,9 @@ h1 {
   cursor: grabbing;
   opacity: 0.7;
 }
+.hand > button.touch-lift > .piece {
+  visibility: hidden;
+}
 .piece {
   display: grid;
   gap: 2px;
@@ -222,6 +225,39 @@ h1 {
   width: calc(var(--columns) * var(--mini-size));
   --mini-size: clamp(15px, 5vw, 24px);
   pointer-events: none;
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 7px #172f3066);
+  animation: lift 0.14s ease-out;
+}
+.drag-ghost[hidden] {
+  display: none;
+}
+@keyframes lift {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.drag-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #286758;
+  min-height: 1em;
+  line-height: 1;
+}
+.drag-hint[hidden] {
+  display: none;
+}
+.drag-hand {
+  font-size: 1rem;
+  line-height: 0.9;
 }
 .tile {
   aspect-ratio: 1;
@@ -404,6 +440,7 @@ h1 {
   accent-color: #39776a;
 }
 @media (prefers-reduced-motion: reduce) {
+  .drag-ghost,
   .cell.cleared {
     animation: none;
   }

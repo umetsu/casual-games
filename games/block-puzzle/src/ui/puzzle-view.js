@@ -1,5 +1,8 @@
 import { SIZE } from '../domain/board.js?v=1';
 import { celebrationText, clearTier } from './celebration.js?v=1';
+import { createDragGhost } from './drag-ghost.js?v=1';
+
+const HINT_KEY = 'block-puzzle-drag-hint-v1';
 
 export function createView(root, actions) {
   const board = root.querySelector('#board');
@@ -16,6 +19,31 @@ export function createView(root, actions) {
   });
 
   let drag = null;
+  const ghost = createDragGhost(root, [cells[0], cells[1], cells[SIZE]]);
+  const hint = root.querySelector('#drag-hint');
+  const caption = root.querySelector('#hand-caption');
+  let dragLearned = false;
+  try {
+    dragLearned = localStorage.getItem(HINT_KEY) === '1';
+  } catch {
+    // The hint still works for this visit if storage is unavailable.
+  }
+
+  function showHint() {
+    if (hint) hint.hidden = dragLearned;
+    if (caption) caption.hidden = !dragLearned;
+  }
+
+  function learnDrag() {
+    dragLearned = true;
+    showHint();
+    try {
+      localStorage.setItem(HINT_KEY, '1');
+    } catch {
+      // No persistent setting is needed to play.
+    }
+  }
+  showHint();
 
   function clearPreview() {
     for (const cell of cells) {
@@ -79,6 +107,17 @@ export function createView(root, actions) {
     if (!board.contains(event.relatedTarget)) clearPreview();
   });
 
+  function clearDrag(releaseCapture = false) {
+    if (!drag) return;
+    const { slot, pointer } = drag;
+    const button = slots[slot];
+    drag = null;
+    button.classList.remove('dragging', 'touch-lift');
+    ghost.clear();
+    clearPreview();
+    if (releaseCapture && button.hasPointerCapture(pointer)) button.releasePointerCapture(pointer);
+  }
+
   slots.forEach((button, slot) => {
     button.addEventListener('click', (event) => {
       if (event.detail === 0) actions.select(slot);
@@ -87,6 +126,7 @@ export function createView(root, actions) {
       if (event.button !== 0 || drag) return;
       actions.select(slot);
       const shape = button.querySelector('.piece');
+      if (!shape) return;
       drag = {
         slot,
         pointer: event.pointerId,
@@ -97,31 +137,39 @@ export function createView(root, actions) {
         columns: Number(shape.dataset.columns),
       };
       button.setPointerCapture(event.pointerId);
+      if (event.pointerType === 'touch') {
+        button.classList.add('dragging', 'touch-lift');
+        ghost.lift(shape, event);
+      }
     });
     button.addEventListener('pointermove', (event) => {
       if (drag?.pointer !== event.pointerId || drag.slot !== slot) return;
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 7) drag.moved = true;
+      ghost.move(event);
       if (!drag.moved) return;
       button.classList.add('dragging');
       const origin = dragOrigin(event);
+      ghost.snap(origin !== null);
       if (origin === null) clearPreview();
       else showPreview(origin);
     });
     const endDrag = (event, place) => {
       if (drag?.pointer !== event.pointerId || drag.slot !== slot) return;
       const origin = place && drag.moved ? dragOrigin(event) : null;
-      drag = null;
-      button.classList.remove('dragging');
-      clearPreview();
-      if (origin !== null) actions.place(origin);
+      clearDrag();
+      if (origin !== null && actions.place(origin)) learnDrag();
     };
     button.addEventListener('pointerup', (event) => endDrag(event, true));
     button.addEventListener('pointercancel', (event) => endDrag(event, false));
     button.addEventListener('lostpointercapture', (event) => endDrag(event, false));
   });
 
-  root.querySelector('#restart').addEventListener('click', actions.restart);
-  root.querySelector('#again').addEventListener('click', actions.restart);
+  const restart = () => {
+    clearDrag(true);
+    actions.restart();
+  };
+  root.querySelector('#restart').addEventListener('click', restart);
+  root.querySelector('#again').addEventListener('click', restart);
 
   function renderPiece(button, piece, slot) {
     const key = piece ? `${piece.id}-${piece.color}` : '';

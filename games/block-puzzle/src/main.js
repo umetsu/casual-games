@@ -1,5 +1,5 @@
 import { createController } from './application/controller.js?v=2';
-import { createView } from './ui/puzzle-view.js?v=3';
+import { createView } from './ui/puzzle-view.js?v=4';
 import { createSound } from './ui/sound.js?v=2';
 
 const BEST_KEY = 'block-puzzle-best-v1';

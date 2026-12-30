@@ -29,6 +29,7 @@ try {
     const slot = (index) => page.locator(`[data-slot="${index}"]`);
     assert.equal(await page.locator('.cell').count(), 64);
     assert.equal(await page.locator('#hand button:enabled').count(), 3);
+    assert.equal(await page.locator('#drag-hint').isVisible(), true);
     const handBox = await page.locator('#hand').boundingBox();
     assert.ok(handBox && handBox.y + handBox.height <= viewport.height);
     await press(slot(2));
@@ -38,6 +39,8 @@ try {
     const music = page.locator('[data-sound="ambience"]');
     assert.match(await music.getAttribute('src'), /ambience-v2\.wav$/);
     assert.equal(await slot(2).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.drag-ghost').count(), 0);
+    assert.equal(await page.locator('#drag-hint').isVisible(), true);
     await press(cell(0));
     assert.equal(await slot(2).isDisabled(), true);
     assert.equal(await cell(0).getAttribute('data-color'), 'mint');
@@ -58,15 +61,38 @@ try {
       const to = await cell(9).boundingBox();
       const finger = { x: to.x + to.width / 2, y: to.y + to.height + 24 };
       const touch = await page.context().newCDPSession(page);
-      await touch.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x: from.x + from.width / 2, y: from.y + from.height / 2 }],
-      });
+      const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+      const ghost = page.locator('.drag-ghost');
+      await ghost.waitFor({ state: 'visible' });
+      const lifted = await ghost.boundingBox();
+      assert.ok(Math.abs(lifted.width - to.width) < 1);
+      assert.ok(Math.abs(lifted.x + lifted.width / 2 - start.x) < 1);
+      assert.ok(Math.abs(lifted.y + lifted.height + 24 - start.y) < 1);
+      assert.equal(await ghost.evaluate((el) => getComputedStyle(el).pointerEvents), 'none');
+      if (process.env.BLOCK_DRAG_SCREENSHOT_PATH) {
+        await page.screenshot({ path: process.env.BLOCK_DRAG_SCREENSHOT_PATH });
+      }
+      const bottom = await cell(63).boundingBox();
+      const between = { x: start.x + 16, y: bottom.y + bottom.height + to.height + 24 };
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [between] });
+      assert.equal(await ghost.isVisible(), true);
+      const floating = await ghost.boundingBox();
+      assert.ok(Math.abs(floating.x + floating.width / 2 - between.x) < 1);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [finger] });
+      await ghost.waitFor({ state: 'hidden' });
       assert.equal(await cell(9).evaluate((el) => el.classList.contains('preview-valid')), true);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       assert.equal(await page.locator('#score').innerText(), '19');
       assert.equal(await cell(9).evaluate((el) => el.classList.contains('filled')), true);
+      assert.equal(await ghost.count(), 0);
+      const another = await page.locator('#hand button:enabled').first().boundingBox();
+      const next = { x: another.x + another.width / 2, y: another.y + another.height / 2 };
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [next] });
+      await ghost.waitFor({ state: 'visible' });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      assert.equal(await ghost.count(), 0);
+      assert.equal(await page.locator('#score').innerText(), '19');
       await touch.detach();
     } else {
       const from = await page.locator('#hand button:enabled').first().boundingBox();
@@ -79,6 +105,8 @@ try {
       assert.equal(await page.locator('#score').innerText(), '19');
       assert.equal(await cell(9).evaluate((el) => el.classList.contains('filled')), true);
     }
+    assert.equal(await page.locator('#drag-hint').isHidden(), true);
+    assert.equal(await page.locator('#hand-caption').isVisible(), true);
     assert.equal(await page.locator('#combo').innerText(), '連鎖 0');
     await page.locator('.audio-settings summary').click();
     await page.locator('#bgm-toggle').uncheck();
@@ -89,6 +117,7 @@ try {
     await page.locator('.cell').first().waitFor();
     assert.equal(await page.locator('#best').innerText(), best);
     assert.equal(await page.locator('#score').innerText(), '0');
+    assert.equal(await page.locator('#drag-hint').isHidden(), true);
     await page.locator('.audio-settings summary').click();
     assert.equal(await page.locator('#bgm-toggle').isChecked(), false);
     assert.equal(await page.locator('#se-toggle').isChecked(), false);
