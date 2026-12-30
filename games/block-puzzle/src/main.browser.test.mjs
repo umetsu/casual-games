@@ -91,6 +91,7 @@ try {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [next] });
       await ghost.waitFor({ state: 'visible' });
       await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await ghost.waitFor({ state: 'detached' });
       assert.equal(await ghost.count(), 0);
       assert.equal(await page.locator('#score').innerText(), '19');
       await touch.detach();
