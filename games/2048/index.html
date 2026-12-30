@@ -20,14 +20,7 @@
         <div class="score"><span>最大タイル</span><strong id="largest">0</strong></div>
       </section>
       <div class="play-area">
-        <div
-          id="board"
-          class="board"
-          role="group"
-          aria-label="4かける4の盤面"
-          aria-describedby="hint"
-          tabindex="0"
-        ></div>
+        <div id="board" class="board" role="group" aria-label="盤面" tabindex="0"></div>
         <div id="overlay" class="overlay" hidden>
           <p id="overlay-title" role="status"></p>
           <strong id="final-score">0</strong>
@@ -45,10 +38,10 @@
       </div>
       <details class="help">
         <summary>遊び方</summary>
-        <p>
-          タイルを上下左右に動かします。同じ数字がぶつかると合体して2倍になり、その数字がスコアに加わります。動かすたびに新しいタイルが現れます。
-        </p>
-        <p>2048のタイルを目指しましょう。達成後も続けられます。動かせる方向がなくなると終了です。</p>
+        <p>タイルを上下左右に動かします。同じ数字がぶつかると合体して2倍になります。</p>
+        <p>合体した数字が得点になり、移動すると新しいタイルが現れます。</p>
+        <p>2048を目指しましょう。達成後も続けられます。</p>
+        <p>動かせる方向がなくなると終了です。</p>
       </details>
     </main>
     <script type="module" src="./src/main.js?v=1"></script>

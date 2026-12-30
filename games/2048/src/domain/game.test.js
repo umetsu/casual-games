@@ -25,8 +25,9 @@ test('one valid move spends no existing tile mass and spawns exactly one new til
   assert.deepEqual(game.board.slice(0, 4), [2, 2, 0, 0]);
 });
 
-test('2048 is celebrated once; continuation permits larger tiles and retains score', () => {
-  const game = { ...newGame([0, 0], [0, 0]), board: [1024, 1024, ...Array(14).fill(0)] };
+test('2048 is celebrated once, then the player may continue', () => {
+  const board = [1024, 1024, ...Array(14).fill(0)];
+  const game = { ...newGame([0, 0], [0, 0]), board };
   const result = completeMove(game, planMove(game, 'left'), [0, 0]);
   assert.equal(result.game.celebrating, true);
   assert.equal(result.game.won, true);
@@ -50,7 +51,7 @@ test('game over is detected after the final free square is filled', () => {
   assert.equal(planMove(result.game, 'right'), null);
 });
 
-test('simulated legal moves retain power-of-two tiles and conserve value except for spawn', () => {
+test('simulated moves conserve tile value and maintain powers of two', () => {
   let game = newGame([0.42, 0.6], [0.7, 0.94]);
   let moves = 0;
   for (let i = 0; i < 200 && !game.finished; i++) {
@@ -59,10 +60,15 @@ test('simulated legal moves retain power-of-two tiles and conserve value except 
     if (!direction) break;
     const total = game.board.reduce((sum, tile) => sum + tile, 0);
     const plan = planMove(game, direction);
-    const result = completeMove(game, plan, [((i + 1) * 0.23) % 1, 0.2]);
-    assert.equal(result.game.board.reduce((sum, tile) => sum + tile, 0), total + 2);
+    const sample = (i + 1) * 0.23;
+    const result = completeMove(game, plan, [sample % 1, 0.2]);
+    const nextTotal = result.game.board.reduce((sum, tile) => sum + tile, 0);
+    assert.equal(nextTotal, total + 2);
     assert.equal(result.game.score, game.score + plan.points);
-    assert.ok(result.game.board.every((tile) => tile === 0 || Number.isInteger(Math.log2(tile))));
+    const allPowersOfTwo = result.game.board.every(
+      (tile) => tile === 0 || Number.isInteger(Math.log2(tile)),
+    );
+    assert.ok(allPowersOfTwo);
     game = result.game;
     moves++;
   }

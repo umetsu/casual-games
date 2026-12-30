@@ -61,17 +61,16 @@ export function createView(root, actions) {
       if (tile) cell.classList.add('tile', tile > 2048 ? 'tile-super' : `tile-${tile}`);
       if (view.merged.includes(index)) cell.classList.add('merged');
       if (view.spawned === index) cell.classList.add('spawned');
-      cell.setAttribute(
-        'aria-label',
-        `${Math.floor(index / SIZE) + 1}行${(index % SIZE) + 1}列、${tile || '空き'}`,
-      );
+      const label = `${Math.floor(index / SIZE) + 1}行${(index % SIZE) + 1}列、${tile || '空き'}`;
+      cell.setAttribute('aria-label', label);
     }
     root.querySelector('#score').textContent = view.score;
     root.querySelector('#best').textContent = view.best;
     root.querySelector('#largest').textContent = Math.max(...view.board);
     const stopped = view.finished || view.celebrating;
     root.querySelector('#overlay').hidden = !stopped;
-    root.querySelector('#overlay-title').textContent = view.celebrating ? '2048 達成！' : 'おしまい！';
+    const title = view.celebrating ? '2048 達成！' : 'おしまい！';
+    root.querySelector('#overlay-title').textContent = title;
     root.querySelector('#overlay-message').textContent = view.celebrating
       ? 'さらに大きな数字を目指そう。'
       : 'もう動かせるタイルがありません。';
