@@ -128,7 +128,9 @@ try {
     const slider = page.locator('#aim');
     await slider.focus();
     await page.keyboard.press('Home');
-    await page.waitForFunction(() => Number(document.querySelector('#board').dataset.angle) === -25);
+    await page.waitForFunction(
+      () => Number(document.querySelector('#board').dataset.angle) === -25,
+    );
     if (mobile) await page.locator('#drop').tap();
     else await page.locator('#drop').click();
     await page.waitForFunction((id) => {
