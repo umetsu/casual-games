@@ -1,5 +1,5 @@
-import {initial,legal,traceMove,cpuMove,store} from './rules.js?v=audiofix1';
-import {createSound} from './sound.js?v=audiofix1';
+import {initial,legal,traceMove,cpuMove,store} from './rules.js?v=compact1';
+import {createSound} from './sound.js?v=compact1';
 const $ = id=>document.getElementById(id);
 const audio=createSound();
 const difficultyHelp={easy:'目先の獲得＋40%はランダム',normal:'3手先まで読む',hard:'最大6手先まで読む'};
@@ -11,8 +11,14 @@ function bindAudioToggle(id,label,callback){
  button.addEventListener('click',()=>{const on=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(on));button.textContent=label+(on?' ON':' OFF');callback(on);});
 }
 bindAudioToggle('sfx','効果音',audio.setEffect);bindAudioToggle('bgm','BGM',audio.setMusic);
-$('test-sound')?.addEventListener('click',()=>audio.test());
+$('test-sound')?.remove();
 document.addEventListener('click',()=>audio.unlock());
+const settings=$('settings');
+if(settings){
+ $('close-settings')?.addEventListener('click',()=>{settings.open=false;settings.querySelector('summary')?.focus();});
+ document.addEventListener('click',e=>{if(settings.open&&!settings.contains(e.target))settings.open=false;});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settings.open){settings.open=false;settings.querySelector('summary')?.focus();}});
+}
 let state=initial(), mode='cpu', timer=null, generation=0, frame=null;
 const elements=new Map(), speeds={slow:420,normal:260,fast:90};
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -81,4 +87,4 @@ function schedule(){
 }
 function reset(){generation++;clearTimeout(timer);frame=null;state=initial();render();}
 $('mode').addEventListener('change',e=>{mode=e.target.value;renderDifficulty();reset();});
-$('reset').addEventListener('click',reset);$('again').addEventListener('click',reset);renderDifficulty();render();
+$('reset').addEventListener('click',()=>{reset();if(settings)settings.open=false;});$('again').addEventListener('click',reset);renderDifficulty();render();

@@ -3,4 +3,29 @@
 .mode label[for="speed"]{grid-column:1/2;align-self:center;margin-top:5px}.mode #speed{grid-column:2/3}.move-progress{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;font-size:.8rem;color:#f5dcad;font-weight:700}.move-progress[hidden]{display:none}.move-progress progress{width:100px;height:8px;appearance:none;accent-color:#e1aa62}.move-progress progress::-webkit-progress-bar{border-radius:10px;background:#fff2d730}.move-progress progress::-webkit-progress-value{border-radius:10px;background:#f8d991}.pit.source:not(.active-stone){outline:2px dashed #f4d7a7;outline-offset:-4px}.pit.active-stone,.store.active-stone{background:#b97837;box-shadow:inset 0 0 0 3px #ffe6a1,0 0 8px 2px #fff1b6b0;color:#fff}.pit.active-stone .stone:last-child,.store.active-stone .stone:last-child{background:#fff2ab;animation:drop-in .24s ease-out}.animating .pit{cursor:wait}.animating .pit:hover{transform:none}@keyframes drop-in{from{transform:translateY(-9px) scale(.5);opacity:.25}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.pit.active-stone .stone:last-child,.store.active-stone .stone:last-child{animation:none}}
 .sound-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:-6px 0 12px;font-size:.78rem;color:#647668}.sound-controls span{margin-right:3px}.sound-controls button{min-height:34px;border:1px solid #d2d4c3;background:#fffdf5;color:#52665a;border-radius:99px;padding:6px 12px;font-size:.78rem;font-weight:700}.sound-controls button[aria-pressed="true"]{background:#dbe7d9;color:#194237;border-color:#c5d5c4}.sound-controls button:focus-visible{outline-offset:2px}@media(max-width:600px){.sound-controls{margin:0 0 10px}.sound-controls button{min-height:40px;padding:6px 12px}}
 .mode #difficulty-label{grid-column:1/2;align-self:center}.mode #difficulty{grid-column:2/3}.mode #difficulty-help{grid-column:1/-1;text-align:right;color:#68796d;font-size:.69rem;margin-top:-3px}.mode [hidden]{display:none!important}
-.sound-controls{flex-wrap:wrap}.sound-controls #test-sound{border-color:#b9cbbd;background:#f9f8f0;color:#194237}.sound-controls #sound-status{display:block;text-align:right;width:100%;font-size:.68rem;color:#5a6c60}
+.sound-controls{flex-wrap:wrap}.sound-controls #sound-status{display:block;text-align:right;width:100%;font-size:.68rem;color:#5a6c60}
+
+/* The board is the focus. Native details keeps secondary controls hidden. */
+.topbar{position:relative;z-index:5;gap:12px;padding-bottom:12px}
+.topbar .brand{margin-left:auto;margin-right:auto;white-space:nowrap}
+.settings{position:relative;flex:none}
+.settings>summary{list-style:none;display:flex;align-items:center;gap:5px;padding:8px 13px;min-height:44px;border:1px solid #d6d9c9;border-radius:99px;background:#fcfaf3;font-size:.82rem;font-weight:750;cursor:pointer;color:#194237}
+.settings>summary::-webkit-details-marker{display:none}
+.settings>summary:focus-visible,.rules summary:focus-visible{outline:3px solid #d7a454;outline-offset:3px}
+.settings[open]>summary{background:#dbe7d9}
+.settings-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(340px,calc(100vw - 26px));max-height:calc(100dvh - 90px);overflow:auto;padding:18px;border-radius:16px;border:1px solid #d0d5c4;background:#fcfaf3;color:#1b3831;box-shadow:0 12px 36px #263e3340}
+.settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.settings-heading #close-settings{border:0;background:#e5e8dd;color:#294c3d;border-radius:50%;width:40px;height:40px;font-size:1.3rem;line-height:1}
+.settings-panel .mode{display:grid;grid-template-columns:.9fr 1.1fr;align-items:center;gap:10px;margin:0}
+.settings-panel .mode label{grid-column:1;font-size:.78rem;margin:0}
+.settings-panel .mode select{grid-column:2;width:100%;min-height:44px;padding:8px}
+.settings-panel #difficulty-help{grid-column:2;text-align:left}
+.settings-panel .sound-controls{border-top:1px solid #e1e2d6;margin:16px 0 14px;padding-top:12px;justify-content:space-between;gap:6px}
+.settings-panel .sound-controls button{min-height:42px;padding:6px 10px}
+.settings-panel #reset{width:100%;min-height:44px;text-align:center}
+.intro{display:block;text-align:center;margin:26px auto 24px}
+.intro h1{font-size:clamp(2.65rem,7vw,4.25rem)}
+.intro .eyebrow{font-size:.65rem;letter-spacing:.18em}
+.game-card{max-width:850px;margin-inline:auto}
+.rules{max-width:850px;margin-inline:auto}
+@media(max-width:600px){.shell{padding:12px 12px 22px}.topbar{padding-bottom:10px}.topbar .brand{display:none}.intro{margin:22px 0 18px}.intro h1{font-size:clamp(2.6rem,8vw,3.4rem)}.intro p{font-size:.82rem;margin-top:6px}.game-card{padding:14px 10px}.board{grid-template-rows:repeat(2,minmax(75px,1fr))}.row-label{margin-bottom:8px}.row-label.bottom{margin-top:8px}.rules{margin-top:14px}footer{margin-top:18px}}
