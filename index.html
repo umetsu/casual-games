@@ -51,6 +51,39 @@
         text-decoration: none;
         box-shadow: 0 10px 30px #294a3020;
       }
+      .preview + .preview {
+        margin-top: 14px;
+      }
+      .block-preview {
+        background: #324b4b;
+      }
+      .block-mini {
+        width: min(100%, 210px);
+        justify-self: center;
+        background: #203b3b;
+        border-radius: 16px;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 3px;
+        padding: 10px;
+      }
+      .block-mini span {
+        aspect-ratio: 1;
+        border-radius: 3px;
+        background: #405956;
+      }
+      .block-mini .mint {
+        background: #80c9a8;
+      }
+      .block-mini .amber {
+        background: #efba63;
+      }
+      .block-mini .rose {
+        background: #e48d80;
+      }
+      .block-mini .blue {
+        background: #80b8d9;
+      }
       .preview:hover {
         background: #245144;
       }
@@ -120,7 +153,7 @@
       <header>CASUAL GAMES <span id="environment"></span></header>
       <h1>ちょっと、<br />ひと遊び。</h1>
       <p>ブラウザで楽しめる、シンプルなゲームを集めました。</p>
-      <h2>ゲーム一覧 <small>01</small></h2>
+      <h2>ゲーム一覧 <small>02</small></h2>
       <a class="preview" href="./games/mancala/"
         ><div>
           <div class="tag">TABLETOP / 01</div>
@@ -145,6 +178,80 @@
           <div class="dot">••</div>
         </div></a
       >
+      <a class="preview block-preview" href="./games/block-puzzle/">
+        <div>
+          <div class="tag">PUZZLE / 02</div>
+          <h3>ブロックパズル</h3>
+          <p>ブロックを組み合わせて、一列ずつ消そう。</p>
+          <span class="play">遊ぶ →</span>
+        </div>
+        <div class="block-mini" aria-hidden="true">
+          <span class="mint"></span>
+          <span class="mint"></span>
+          <span class="amber"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span class="mint"></span>
+          <span class="mint"></span>
+          <span class="amber"></span>
+          <span></span>
+          <span class="blue"></span>
+          <span class="blue"></span>
+          <span class="blue"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span class="amber"></span>
+          <span></span>
+          <span class="blue"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span class="amber"></span>
+          <span></span>
+          <span class="blue"></span>
+          <span class="blue"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span class="rose"></span>
+          <span class="rose"></span>
+          <span class="rose"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span class="rose"></span>
+          <span></span>
+          <span></span>
+          <span class="amber"></span>
+          <span class="amber"></span>
+          <span class="amber"></span>
+          <span></span>
+          <span></span>
+          <span class="rose"></span>
+          <span></span>
+          <span></span>
+          <span class="amber"></span>
+          <span class="amber"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </a>
     </main>
     <script>
       if (location.pathname.split('/').includes('preview')) {
