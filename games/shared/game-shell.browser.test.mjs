@@ -19,6 +19,17 @@ try {
     const mobile = viewport.width < 600;
     const portal = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
     await portal.goto(server.url);
+    const heading = portal.locator('h1');
+    assert.equal(await heading.innerText(), 'ちょっと、ひと遊び。');
+    assert.equal(
+      await heading.evaluate((el) => {
+        const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
+        const fitsHeight = el.getBoundingClientRect().height <= lineHeight + 1;
+        return fitsHeight && el.scrollWidth <= el.clientWidth;
+      }),
+      true,
+      'portal headline fits on a single line',
+    );
     const cards = await portal.locator('a.preview').all();
     assert.ok(cards.length >= 3);
     let artSize;
