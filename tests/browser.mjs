@@ -10,7 +10,11 @@ try{
  for(const viewport of [{width:390,height:844},{width:1200,height:800}]){
   const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);await page.getByRole('link',{name:/マンカラ/}).click();
-  await page.locator('#mode').selectOption('local');await page.locator('[data-pit="2"]').click();
+  // The board is built by game.js. Wait for initialization before firing a mode change.
+  await page.locator('button.pit').first().waitFor({state:'visible'});
+  await page.locator('#mode').selectOption('local');
+  await page.waitForFunction(()=>document.getElementById('turn').textContent==='プレイヤー1の番');
+  await page.locator('[data-pit="2"]').click();
   assert.equal(await page.locator('#score1').innerText(),'1');assert.match(await page.locator('#turn').innerText(),/プレイヤー1/);
   for(let i=0;i<300 && await page.locator('#finish').isHidden();i++){
    const choices=page.locator('button.pit:enabled');assert.ok(await choices.count());await choices.first().click();
