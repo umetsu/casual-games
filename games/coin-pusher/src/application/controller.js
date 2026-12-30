@@ -1,5 +1,5 @@
-import { advanceGame, awardBonus, canDrop, dropCoin, newGame } from '../domain/game.js?v=3';
-import { pusherFront, STEP, validAngle } from '../domain/table.js?v=2';
+import { advanceGame, awardBonus, canDrop, dropCoin, newGame } from '../domain/game.js?v=4';
+import { pusherFront, STEP, validAngle } from '../domain/table.js?v=3';
 
 export function createController({ random, readBest, writeBest, render, playSound, requestFrame }) {
   let game = newGame();

@@ -11,6 +11,7 @@ import {
   tokenCount,
 } from './game.js';
 import { aimX, CYCLE, MAX_ANGLE, STEP } from './table.js';
+import { stackLayer } from './stack.js';
 import { BONUS_MEDALS, BONUS_X } from './bonus.js';
 
 function advance(game, seconds) {
@@ -78,17 +79,29 @@ test('a minute of repeated insertions conserves unique tokens without deadlock',
   let game = newGame();
   const count = tokenCount(game);
   let drops = 0;
+  let formed = 0;
+  let collapsed = 0;
   for (let i = 0; i < 3600; i++) {
     if (i % 30 === 0 && canDrop(game)) {
       game = dropCoin(game, [-25, -12, 0, 12, 25][drops % 5], 0.3 + (drops % 7) / 15);
       drops++;
     }
+    const before = new Map(game.coins.map((coin) => [coin.id, stackLayer(coin)]));
     game = advanceGame(game).game;
+    for (const coin of game.coins) {
+      const layer = stackLayer(coin);
+      const old = before.get(coin.id) ?? 0;
+      assert.ok(layer >= 0 && layer <= 2);
+      if (layer > old) formed++;
+      if (layer < old) collapsed++;
+    }
     assert.equal(tokenCount(game), count);
     const ids = [...game.coins, ...game.incoming, ...game.falling].map((coin) => coin.id);
     assert.equal(new Set(ids).size, ids.length);
   }
   assert.equal(drops, 120);
+  assert.ok(formed > 0);
+  assert.ok(collapsed > 0);
   assert.ok(game.score > 80);
   assert.ok(game.hand > 0);
   assert.equal(game.finished, false);

@@ -1,5 +1,5 @@
-import { BONUS_RADIUS, BONUS_X } from '../domain/bonus.js?v=1';
-import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=3';
+import { BONUS_RADIUS, BONUS_X } from '../domain/bonus.js?v=2';
+import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=4';
 import {
   aimX,
   DROP_Y,
@@ -9,7 +9,9 @@ import {
   LIP,
   RADIUS,
   WIDTH,
-} from '../domain/table.js?v=2';
+} from '../domain/table.js?v=3';
+
+import { stackLayer } from '../domain/stack.js?v=1';
 
 export const SCENE_WIDTH = 320;
 export const SCENE_HEIGHT = 346;
@@ -87,6 +89,8 @@ export function createCabinet(root, canvas) {
   ctx.scale(canvas.width / SCENE_WIDTH, canvas.height / SCENE_HEIGHT);
   const sprite = createCoinSprite(root);
   const reduced = root.defaultView.matchMedia('(prefers-reduced-motion: reduce)');
+  let heights = new Map();
+  let lastTime = 0;
 
   function coin(x, y, size = 1, opacity = 1, tilt = 1) {
     const radius = RADIUS * size;
@@ -128,15 +132,32 @@ export function createCabinet(root, canvas) {
     ctx.textAlign = 'center';
     ctx.fillText('押し板', SCENE_WIDTH / 2, OFFSET + model.front - 12);
 
+    // Paint each surface in height order; a falling stack eases down to its new layer.
+    if (model.time < lastTime) heights.clear();
+    lastTime = model.time;
+    const nextHeights = new Map();
     for (const item of model.coins) {
-      if (!item.onPusher) coin(item.x + OFFSET, item.y + OFFSET);
+      const target = stackLayer(item);
+      const previous = heights.get(item.id) ?? target;
+      const eased = previous + (target - previous) * 0.3;
+      nextHeights.set(item.id, reduced.matches || Math.abs(target - eased) < 0.04 ? target : eased);
     }
-    for (const item of model.coins) {
-      if (item.onPusher) {
-        circle(ctx, item.x + OFFSET + 1, item.y + OFFSET + 3, RADIUS, '#182f2f88');
-        coin(item.x + OFFSET, item.y + OFFSET);
+    heights = nextHeights;
+    const paint = (items) => {
+      const ordered = [...items].sort((a, b) => heights.get(a.id) - heights.get(b.id) || a.y - b.y);
+      for (const item of ordered) {
+        const height = heights.get(item.id);
+        const x = item.x + OFFSET;
+        const y = item.y + OFFSET - height * 4.6;
+        if (height > 0 || item.onPusher) {
+          circle(ctx, x + 1, y + 3 + height * 2, RADIUS, '#182f2f88');
+          if (height > 0) circle(ctx, x, y + 2, RADIUS - 0.8, '#a36e29');
+        }
+        coin(x, y);
       }
-    }
+    };
+    paint(model.coins.filter((item) => !item.onPusher));
+    paint(model.coins.filter((item) => item.onPusher));
 
     // The visible golden pocket matches the domain's recovery interval.
     const pocketY = LIP + OFFSET;

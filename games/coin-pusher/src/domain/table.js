@@ -1,3 +1,5 @@
+import { landingLayer, MAX_STACK_LAYER, placeOnStack, stackLayer, supportAt } from './stack.js?v=1';
+
 export const WIDTH = 300;
 export const LIP = 286;
 export const RADIUS = 11;
@@ -26,7 +28,34 @@ export function seedTable() {
       coins.push({ id: coins.length, x, y: 112 + row * 19.3, vx: 0, vy: 0 });
     }
   }
-  return coins;
+  // Small staggered piles are visible from the start without changing the base deck.
+  const bases = coins.slice();
+  for (let row = 1; row <= 7; row += 2) {
+    const band = bases.filter((coin) => Math.round((coin.y - 112) / 19.3) === row);
+    for (let col = 1; col < band.length - 1; col += 3) {
+      const base = band[col];
+      const offset = col % 2 ? 5 : -5;
+      const middle = {
+        id: coins.length,
+        x: base.x + offset,
+        y: base.y - 4,
+        vx: 0,
+        vy: 0,
+        layer: 1,
+      };
+      coins.push(middle);
+      if ((row + col) % 4 === 2) {
+        coins.push({
+          ...middle,
+          id: coins.length,
+          x: middle.x - offset * 1.6,
+          y: middle.y - 3,
+          layer: 2,
+        });
+      }
+    }
+  }
+  return coins.sort((a, b) => stackLayer(a) - stackLayer(b));
 }
 
 export function aimX(angle) {
@@ -46,9 +75,9 @@ export function dropLandingY(front) {
   return front >= DROP_Y + RADIUS ? DROP_Y : Math.max(DROP_Y, front + RADIUS + 2);
 }
 
-export function landedCoin(incoming, front) {
+export function landedCoin(incoming, front, coins = []) {
   const onPusher = front >= DROP_Y + RADIUS;
-  return {
+  const coin = {
     id: incoming.id,
     x: incoming.x,
     y: dropLandingY(front),
@@ -56,6 +85,11 @@ export function landedCoin(incoming, front) {
     vy: onPusher ? 0 : 90,
     ...(onPusher ? { onPusher: true } : {}),
   };
+  return placeOnStack(
+    coin,
+    coins.filter((item) => Boolean(item.onPusher) === onPusher),
+    RADIUS,
+  );
 }
 
 function constrainRails(coin) {
@@ -120,6 +154,54 @@ function resolveCollisions(coins, constrain) {
   for (const coin of coins) constrain(coin);
 }
 
+// Resolve each height independently. A moving support carries only part of its
+// upper coin's displacement, so a large shove or missing support lets it slide off.
+function settleSurface(coins, previous, constrain, commonTravel = 0) {
+  const layers = Array.from({ length: MAX_STACK_LAYER + 1 }, () => []);
+  const oldLayers = Array.from({ length: MAX_STACK_LAYER + 1 }, () => []);
+  for (const coin of coins) {
+    layers[stackLayer(coin)].push(coin);
+    const old = previous.get(coin.id);
+    if (old && Boolean(old.onPusher) === Boolean(coin.onPusher)) {
+      oldLayers[stackLayer(old)].push(old);
+    }
+  }
+  resolveCollisions(layers[0], constrain);
+  for (let layer = 1; layer <= MAX_STACK_LAYER; layer++) {
+    const supports = new Map(layers[layer - 1].map((coin) => [coin.id, coin]));
+    for (const coin of layers[layer]) {
+      const old = previous.get(coin.id);
+      if (!old || Boolean(old.onPusher) !== Boolean(coin.onPusher)) continue;
+      const prior = supportAt(oldLayers[layer - 1], old, RADIUS);
+      const moved = prior && supports.get(prior.id);
+      if (moved) {
+        coin.x += 0.68 * (moved.x - prior.x);
+        coin.y += 0.68 * (moved.y - prior.y - commonTravel);
+      }
+    }
+    resolveCollisions(layers[layer], constrain);
+    const standing = [];
+    const touched = new Set();
+    for (const coin of layers[layer]) {
+      if (supportAt(layers[layer - 1], coin, RADIUS)) {
+        standing.push(coin);
+        continue;
+      }
+      // Fall to the highest layer that still has support, then resolve that collision.
+      const lower = layers.slice(0, layer).flat();
+      const nextLayer = landingLayer(coin, lower, RADIUS, layer - 1);
+      if (nextLayer === 0) delete coin.layer;
+      else coin.layer = nextLayer;
+      coin.vy = Math.max(coin.vy, 12);
+      layers[nextLayer].push(coin);
+      touched.add(nextLayer);
+    }
+    layers[layer] = standing;
+    for (const changed of touched) resolveCollisions(layers[changed], constrain);
+  }
+  return layers.flat();
+}
+
 /** Upper coins ride the moving surface; lower coins collide with its solid edge. */
 export function advanceTable(coins, oldTime, dt = STEP) {
   const front = pusherFront(oldTime + dt);
@@ -128,6 +210,7 @@ export function advanceTable(coins, oldTime, dt = STEP) {
   const damping = Math.exp(-3.5 * dt);
   const upper = [];
   const lower = [];
+  const previous = new Map(coins.map((coin) => [coin.id, coin]));
   for (const coin of coins) {
     const next = {
       ...coin,
@@ -145,24 +228,24 @@ export function advanceTable(coins, oldTime, dt = STEP) {
     }
   }
 
-  resolveCollisions(upper, constrainPusher);
   const riding = [];
-  for (const coin of upper) {
+  for (const coin of settleSurface(upper, previous, constrainPusher, travel + PUSHER_SLIDE * dt)) {
     if (coin.y >= front) {
       // The centre has slipped past the raised edge, onto the lower deck.
       delete coin.onPusher;
       coin.y = front + RADIUS + 2;
       coin.vy = Math.max(90, speed + coin.vy + PUSHER_SLIDE);
-      lower.push(coin);
+      delete coin.layer;
+      lower.push(placeOnStack(coin, lower, RADIUS));
     } else {
       riding.push(coin);
     }
   }
 
-  resolveCollisions(lower, (coin) => constrainDeck(coin, front, speed));
+  const settled = settleSurface(lower, previous, (coin) => constrainDeck(coin, front, speed));
   const onTable = [...riding];
   const escaped = [];
-  for (const coin of lower) {
+  for (const coin of settled) {
     if (coin.y >= LIP) escaped.push(coin);
     else onTable.push(coin);
   }

@@ -1,4 +1,4 @@
-import { WIDTH } from './table.js?v=2';
+import { WIDTH } from './table.js?v=3';
 
 export const BONUS_X = WIDTH / 2;
 export const BONUS_RADIUS = 24;

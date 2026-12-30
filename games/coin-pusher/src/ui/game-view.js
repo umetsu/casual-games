@@ -1,5 +1,6 @@
-import { MAX_ANGLE } from '../domain/table.js?v=2';
-import { createCabinet } from './cabinet.js?v=3';
+import { stackLayer } from '../domain/stack.js?v=1';
+import { MAX_ANGLE } from '../domain/table.js?v=3';
+import { createCabinet } from './cabinet.js?v=4';
 
 function bindActivation(button, activate) {
   let pointer = null;
@@ -144,6 +145,8 @@ export function createView(root, actions) {
     const upper = model.coins.find((coin) => coin.onPusher);
     canvas.dataset.ridingY = upper ? upper.y.toFixed(2) : '';
     canvas.dataset.tableCoins = model.coins.length;
+    canvas.dataset.stacked = model.coins.filter((coin) => stackLayer(coin) > 0).length;
+    canvas.dataset.stackLevel = Math.max(0, ...model.coins.map(stackLayer));
     canvas.dataset.incoming = model.incoming.length;
     canvas.dataset.falling = model.falling.length;
     cabinet.draw(model);

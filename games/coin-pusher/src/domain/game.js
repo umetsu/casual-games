@@ -1,4 +1,4 @@
-import { bonusMedals, isBonusPocket } from './bonus.js?v=1';
+import { bonusMedals, isBonusPocket } from './bonus.js?v=2';
 import {
   advanceTable,
   aimX,
@@ -8,7 +8,7 @@ import {
   seedTable,
   STEP,
   validAngle,
-} from './table.js?v=2';
+} from './table.js?v=3';
 
 export const INITIAL_HAND = 20;
 export const DROP_TIME = 0.27;
@@ -62,8 +62,9 @@ export function advanceGame(game, dt = STEP) {
   const landed = [];
   for (const entry of game.incoming) {
     const next = { ...entry, age: entry.age + dt };
-    if (next.age >= DROP_TIME) landed.push(landedCoin(next, pusherFront(time)));
-    else incoming.push(next);
+    if (next.age >= DROP_TIME) {
+      landed.push(landedCoin(next, pusherFront(time), [...game.coins, ...landed]));
+    } else incoming.push(next);
   }
   const table = advanceTable([...game.coins, ...landed], game.time, dt);
   const falling = [];

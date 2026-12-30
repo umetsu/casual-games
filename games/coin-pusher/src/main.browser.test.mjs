@@ -40,6 +40,8 @@ try {
       });
     const count = await tokenCount();
     assert.equal(count, initialId + 20);
+    assert.ok(Number(await board.getAttribute('data-stacked')) > 0);
+    assert.equal(await board.getAttribute('data-stack-level'), '2');
     assert.equal(await page.locator('#hand').innerText(), '20');
     assert.equal(await page.locator('#score').innerText(), '0');
     const controls = await page.locator('.controls').boundingBox();

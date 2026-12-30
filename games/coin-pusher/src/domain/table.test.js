@@ -14,6 +14,7 @@ import {
   STEP,
   WIDTH,
 } from './table.js';
+import { stackLayer, supportAt } from './stack.js';
 
 test('pusher oscillates through a fixed stroke and returns to its starting edge', () => {
   assert.equal(pusherFront(0), 34);
@@ -24,6 +25,8 @@ test('pusher oscillates through a fixed stroke and returns to its starting edge'
 test('seed table has packed, unique coins held inside the rails without a passive payout', () => {
   const seed = seedTable();
   assert.ok(seed.length > 100);
+  assert.ok(seed.some((coin) => stackLayer(coin) === 1));
+  assert.ok(seed.some((coin) => stackLayer(coin) === 2));
   assert.equal(new Set(seed.map((coin) => coin.id)).size, seed.length);
   for (const coin of seed) {
     assert.ok(coin.x >= RADIUS && coin.x <= WIDTH - RADIUS);
@@ -111,4 +114,45 @@ test('a coin on the raised plate moves backwards on retraction and eventually dr
   assert.equal(movedBack, true);
   assert.equal(coins[0].onPusher, undefined);
   assert.equal(raised.y, 60);
+});
+
+test('newly landed coins can stack on the raised plate but not on the other surface', () => {
+  const time = CYCLE / 2;
+  const front = pusherFront(time);
+  const entry = { id: 1, x: 150, vx: 0 };
+  const base = landedCoin(entry, front);
+  const otherSurface = { ...base, onPusher: false };
+  assert.equal(stackLayer(landedCoin({ ...entry, id: 2 }, front, [otherSurface])), 0);
+  const middle = landedCoin({ ...entry, id: 2 }, front, [base]);
+  const top = landedCoin({ ...entry, id: 3 }, front, [base, middle]);
+  assert.equal(stackLayer(middle), 1);
+  assert.equal(stackLayer(top), 2);
+  assert.equal(stackLayer(landedCoin({ ...entry, id: 4 }, front, [base, middle, top])), 2);
+});
+
+test('a moving lower coin carries the upper coin partway before the stack collapses', () => {
+  const base = Object.freeze({ id: 1, x: 100, y: 160, vx: 200, vy: 0 });
+  const upper = Object.freeze({ id: 2, x: 92, y: 160, vx: 0, vy: 0, layer: 1 });
+  let result = advanceTable([base, upper], 0);
+  const following = result.coins.find((coin) => coin.id === 2);
+  assert.equal(stackLayer(following), 1);
+  assert.ok(following.x > upper.x);
+  assert.ok(following.x - upper.x < result.coins[0].x - base.x);
+  for (let i = 1; i < 180; i++) {
+    result = advanceTable(result.coins, i * STEP);
+    assert.equal(result.escaped.length, 0);
+    if (stackLayer(result.coins.find((coin) => coin.id === 2)) === 0) break;
+  }
+  assert.equal(stackLayer(result.coins.find((coin) => coin.id === 2)), 0);
+  assert.equal(upper.x, 92);
+  assert.equal(base.x, 100);
+  assert.equal(result.coins.length, 2);
+});
+
+test('an unsupported third-layer coin settles onto the remaining base coin', () => {
+  const base = { id: 1, x: 150, y: 170, vx: 0, vy: 0 };
+  const upper = { id: 2, x: 155, y: 170, vx: 0, vy: 0, layer: 2 };
+  const result = advanceTable([base, upper], 0).coins;
+  assert.equal(stackLayer(result[1]), 1);
+  assert.equal(supportAt([result[0]], result[1], RADIUS).id, 1);
 });
