@@ -17,6 +17,32 @@ try {
   ]) {
     let headerBaseline;
     const mobile = viewport.width < 600;
+    const portal = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
+    await portal.goto(server.url);
+    const cards = await portal.locator('a.preview').all();
+    assert.ok(cards.length >= 3);
+    let artSize;
+    for (const card of cards) {
+      const copy = await card.locator('.preview-copy').boundingBox();
+      const art = await card.locator('.preview-art').boundingBox();
+      assert.ok(copy && art);
+      assert.ok(Math.abs(art.width - art.height) < 1);
+      if (!artSize) artSize = [art.width, art.height];
+      else assert.deepEqual([art.width, art.height], artSize);
+      if (viewport.width <= 480) assert.ok(copy.y + copy.height <= art.y);
+      else assert.ok(copy.x + copy.width <= art.x);
+      assert.equal(await card.locator('h3').count(), 1);
+      assert.equal(await card.locator('.play').innerText(), '遊ぶ →');
+      assert.equal(await card.locator('.preview-art').getAttribute('aria-hidden'), 'true');
+    }
+    if (process.env.GAME_SHELL_SCREENSHOTS) {
+      await portal.screenshot({
+        path: process.env.GAME_SHELL_SCREENSHOTS + '/portal-' + viewport.width + '.png',
+        fullPage: true,
+      });
+    }
+    await portal.close();
+
     for (const [slug, playControl] of [
       ['mancala', '#board'],
       ['block-puzzle', '#hand'],

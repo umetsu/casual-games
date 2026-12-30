@@ -57,15 +57,26 @@
       .block-preview {
         background: #324b4b;
       }
-      .block-mini {
+      .preview-art {
         width: min(100%, 210px);
+        aspect-ratio: 1;
         justify-self: center;
-        background: #203b3b;
         border-radius: 16px;
+        padding: 10px;
+      }
+      .preview-copy {
+        min-width: 0;
+      }
+      .mancala-art {
+        display: grid;
+        align-items: center;
+        background: #234b40;
+      }
+      .block-mini {
+        background: #203b3b;
         display: grid;
         grid-template-columns: repeat(8, 1fr);
         gap: 3px;
-        padding: 10px;
       }
       .block-mini span {
         aspect-ratio: 1;
@@ -88,14 +99,10 @@
         background: #735d43;
       }
       .number-mini {
-        width: min(100%, 210px);
-        justify-self: center;
         background: #344d45;
-        border-radius: 16px;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 4px;
-        padding: 10px;
       }
       .number-mini span {
         aspect-ratio: 1;
@@ -147,13 +154,14 @@
         color: #ffe2aa;
       }
       .mini {
+        width: 100%;
         background: #c89060;
-        border-radius: 16px;
-        padding: 12px;
+        border-radius: 12px;
+        padding: 7px;
         display: grid;
         grid-template-columns: 0.8fr repeat(6, 1fr) 0.8fr;
         grid-template-rows: repeat(2, 1fr);
-        gap: 4px;
+        gap: 3px;
         aspect-ratio: 2.5;
         box-shadow: 0 4px 0 #92643f;
       }
@@ -181,8 +189,9 @@
           grid-template-columns: 1fr;
           padding: 18px;
         }
-        .mini {
-          order: -1;
+        .preview-copy p {
+          min-height: 2.8em;
+          line-height: 1.4;
         }
       }
     </style>
@@ -193,38 +202,40 @@
       <h1>ちょっと、<br />ひと遊び。</h1>
       <p>ブラウザで楽しめる、シンプルなゲームを集めました。</p>
       <h2>ゲーム一覧 <small>03</small></h2>
-      <a class="preview" href="./games/mancala/"
-        ><div>
+      <a class="preview" href="./games/mancala/">
+        <div class="preview-copy">
           <div class="tag">TABLETOP / 01</div>
           <h3>マンカラ</h3>
           <p>石を集める、静かな頭脳戦。</p>
           <span class="play">遊ぶ →</span>
         </div>
-        <div class="mini" aria-hidden="true">
-          <div class="dot cup"></div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot cup" style="grid-column: 8"></div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-          <div class="dot">••</div>
-        </div></a
-      >
+        <div class="preview-art mancala-art" aria-hidden="true">
+          <div class="mini">
+            <div class="dot cup"></div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot cup" style="grid-column: 8"></div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+            <div class="dot">••</div>
+          </div>
+        </div>
+      </a>
       <a class="preview block-preview" href="./games/block-puzzle/">
-        <div>
+        <div class="preview-copy">
           <div class="tag">PUZZLE / 02</div>
           <h3>ブロックパズル</h3>
           <p>ブロックを組み合わせて、一列ずつ消そう。</p>
           <span class="play">遊ぶ →</span>
         </div>
-        <div class="block-mini" aria-hidden="true">
+        <div class="preview-art block-mini" aria-hidden="true">
           <span class="mint"></span>
           <span class="mint"></span>
           <span class="amber"></span>
@@ -292,13 +303,13 @@
         </div>
       </a>
       <a class="preview number-preview" href="./games/2048/">
-        <div>
+        <div class="preview-copy">
           <div class="tag">PUZZLE / 03</div>
           <h3>2048</h3>
           <p>同じ数字を重ねて、2048を目指そう。</p>
           <span class="play">遊ぶ →</span>
         </div>
-        <div class="number-mini" aria-hidden="true">
+        <div class="preview-art number-mini" aria-hidden="true">
           <span class="two">2</span>
           <span></span>
           <span></span>
