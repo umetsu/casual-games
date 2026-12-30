@@ -3,55 +3,70 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f5f1e6" />
-    <title>ブロックパズル</title>
-    <link rel="stylesheet" href="./src/ui/style.css?v=3" />
+    <meta name="theme-color" content="#183f36" />
+    <title>ブロックパズル | Casual Games</title>
+    <link rel="stylesheet" href="./src/ui/style.css?v=shell1" />
+    <link rel="stylesheet" href="../shared/game-shell.css?v=1" />
   </head>
   <body>
-    <main>
-      <header class="top">
-        <a href="../../" class="icon-button back" aria-label="ゲーム一覧に戻る">‹</a>
-        <h1>ブロックパズル</h1>
-        <button id="restart" class="icon-button" type="button" aria-label="最初から">↻</button>
+    <main class="shell">
+      <header class="topbar">
+        <a class="back" href="../../">← ゲーム一覧</a>
+        <div class="brand">CASUAL GAMES <span> / 02</span></div>
+        <details id="settings" class="settings">
+          <summary><span aria-hidden="true">⚙</span> 設定</summary>
+          <section class="settings-panel" aria-label="ゲーム設定">
+            <div class="settings-heading">
+              <strong>ゲーム設定</strong
+              ><button type="button" id="close-settings" aria-label="設定を閉じる">×</button>
+            </div>
+            <div class="sound-controls" aria-label="サウンド設定">
+              <span>サウンド</span>
+              <button type="button" id="se-toggle" aria-pressed="true">効果音 ON</button>
+              <button type="button" id="bgm-toggle" aria-pressed="true">BGM ON</button>
+              <small id="sound-status" role="status" aria-live="polite"></small>
+            </div>
+            <button id="restart" type="button" class="secondary" aria-label="最初から">
+              新しいゲーム
+            </button>
+          </section>
+        </details>
       </header>
-      <section class="scores" aria-label="スコア">
-        <div class="score primary"><span>スコア</span><strong id="score">0</strong></div>
-        <div class="score"><span>ベスト</span><strong id="best">0</strong></div>
-        <div class="score"><span>ライン</span><strong id="lines">0</strong></div>
+      <section class="intro">
+        <h1>ブロックパズル</h1>
       </section>
-      <div class="play-area">
-        <div id="board" class="board" role="group" aria-label="8かける8の盤面"></div>
-        <div id="clear-effect" class="clear-effect" aria-hidden="true" hidden></div>
-        <div id="finish" class="finish" hidden>
-          <p>おしまい！</p>
-          <strong id="final-score">0</strong>
-          <span>置けるブロックがありません</span>
-          <button id="again" type="button">もう一度</button>
+      <section class="game-card" aria-label="ブロックパズルの盤面">
+        <section class="scores" aria-label="スコア">
+          <div class="score primary"><span>スコア</span><strong id="score">0</strong></div>
+          <div class="score"><span>ベスト</span><strong id="best">0</strong></div>
+          <div class="score"><span>ライン</span><strong id="lines">0</strong></div>
+        </section>
+        <div class="play-area">
+          <div id="board" class="board" role="group" aria-label="8かける8の盤面"></div>
+          <div id="clear-effect" class="clear-effect" aria-hidden="true" hidden></div>
+          <div id="finish" class="finish" hidden>
+            <p>おしまい！</p>
+            <strong id="final-score">0</strong>
+            <span>置けるブロックがありません</span>
+            <button id="again" type="button">もう一度</button>
+          </div>
         </div>
-      </div>
-      <div class="hand-label">
-        <span id="hand-caption">手元のブロック</span>
-        <span id="drag-hint" class="drag-hint" hidden>
-          <span class="drag-hand" aria-hidden="true">☝</span> つかんで上へ
-        </span>
-        <span id="combo" class="combo">連鎖 0</span>
-        <span id="remaining"></span>
-      </div>
-      <div id="hand" class="hand" role="group" aria-label="手元のブロック">
-        <button type="button" data-slot="0" aria-pressed="false"></button>
-        <button type="button" data-slot="1" aria-pressed="false"></button>
-        <button type="button" data-slot="2" aria-pressed="false"></button>
-      </div>
-      <p id="message" role="status" class="message">ブロックを選んで、盤面へ。</p>
-      <details class="help audio-settings">
-        <summary>音の設定</summary>
-        <div class="audio-options">
-          <label><input id="bgm-toggle" type="checkbox" checked /> BGM</label>
-          <label><input id="se-toggle" type="checkbox" checked /> 効果音</label>
+        <div class="hand-label">
+          <span id="hand-caption">手元のブロック</span>
+          <span id="drag-hint" class="drag-hint" hidden>
+            <span class="drag-hand" aria-hidden="true">☝</span> つかんで上へ
+          </span>
+          <span id="combo" class="combo">連鎖 0</span>
+          <span id="remaining"></span>
         </div>
-        <p id="sound-status"></p>
-      </details>
-      <details class="help">
+        <div id="hand" class="hand" role="group" aria-label="手元のブロック">
+          <button type="button" data-slot="0" aria-pressed="false"></button>
+          <button type="button" data-slot="1" aria-pressed="false"></button>
+          <button type="button" data-slot="2" aria-pressed="false"></button>
+        </div>
+        <p id="message" role="status" class="message">ブロックを選んで、盤面へ。</p>
+      </section>
+      <details class="rules">
         <summary>遊び方</summary>
         <p>
           手元にある3つのブロックを好きな順番で配置します。ドラッグするか、ブロックを選択して盤面の左上の位置をタップできます。縦・横の一列を埋めると、そろった列が消えます。
@@ -65,6 +80,6 @@
         <p>縦横が交差する場合は2列と数えます。配置点は倍率の対象外です。</p>
       </details>
     </main>
-    <script type="module" src="./src/main.js?v=6"></script>
+    <script type="module" src="./src/main.js?v=shell1"></script>
   </body>
 </html>

@@ -167,6 +167,7 @@ export function createView(root, actions) {
   const restart = () => {
     clearDrag(true);
     actions.restart();
+    root.getElementById('settings')?.removeAttribute('open');
   };
   root.querySelector('#restart').addEventListener('click', restart);
   root.querySelector('#again').addEventListener('click', restart);

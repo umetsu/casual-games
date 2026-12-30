@@ -1,3 +1,5 @@
+import { bindSoundToggle } from '../../../shared/game-settings.js?v=1';
+
 const KEY = '2048-bgm-v1';
 
 export function createSound(root) {
@@ -18,7 +20,6 @@ export function createSound(root) {
   } catch {
     // Sound can work without storage.
   }
-  toggle.checked = enabled;
   let pending = false;
   let pendingGesture = false;
   let token = 0;
@@ -53,8 +54,8 @@ export function createSound(root) {
     music.pause();
   }
 
-  toggle.addEventListener('change', () => {
-    enabled = toggle.checked;
+  bindSoundToggle(toggle, 'BGM', enabled, (on) => {
+    enabled = on;
     try {
       localStorage.setItem(KEY, String(enabled));
     } catch {

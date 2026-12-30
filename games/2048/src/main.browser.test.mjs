@@ -79,6 +79,7 @@ try {
       await right.tap();
       await page.locator('[data-index="3"][data-value="4"]').waitFor();
       assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 0, 4]);
+      await page.locator('#settings > summary').tap();
       await page.getByRole('button', { name: '最初から' }).tap();
       await page.waitForFunction(() => document.querySelector('#score').textContent === '0');
       assert.deepEqual(await readBoard(), initial);
@@ -134,20 +135,20 @@ try {
     await page.locator('[data-index="2"][data-value="4"]').waitFor();
     assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 4, 2]);
     assert.equal(await page.locator('#score').innerText(), '4');
-    const settings = page.locator('.audio-settings summary');
+    const settings = page.locator('#settings > summary');
     if (mobile) await settings.tap();
     else await settings.click();
-    await page.locator('#bgm-toggle').uncheck();
+    await page.locator('#bgm-toggle').click();
     await page.waitForFunction(() => document.querySelector('[data-sound="focus"]').paused);
     await page.reload();
     await page.locator('.cell').first().waitFor();
-    await page.locator('.audio-settings summary').click();
-    assert.equal(await page.locator('#bgm-toggle').isChecked(), false);
-    await page.locator('#bgm-toggle').check();
+    await page.locator('#settings > summary').click();
+    assert.equal(await page.locator('#bgm-toggle').getAttribute('aria-pressed'), 'false');
+    await page.locator('#bgm-toggle').click();
     await page.waitForFunction(() => {
       return document.querySelector('[data-sound="focus"]').currentTime > 0;
     });
-    await page.locator('.audio-settings summary').click();
+    await page.locator('#settings > summary').click();
     assert.equal(await page.locator('#best').innerText(), '4');
     assert.equal(await page.locator('#score').innerText(), '0');
     await page.keyboard.press('ArrowLeft');
@@ -156,6 +157,7 @@ try {
     assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 4, 2]);
     assert.equal(await page.locator('#score').innerText(), '4');
     const restart = page.getByRole('button', { name: '最初から' });
+    await page.locator('#settings > summary').click();
     if (mobile) await restart.tap();
     else await restart.click();
     await page.waitForFunction(() => document.querySelector('#score').textContent === '0');

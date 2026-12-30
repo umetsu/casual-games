@@ -102,7 +102,10 @@ export function createView(root, actions) {
   for (const button of controls) {
     bindActivation(button, () => actions.move(button.dataset.direction));
   }
-  bindActivation(root.querySelector('#restart'), actions.restart);
+  bindActivation(root.querySelector('#restart'), () => {
+    actions.restart();
+    root.getElementById('settings')?.removeAttribute('open');
+  });
   bindActivation(root.querySelector('#again'), actions.restart);
   bindActivation(root.querySelector('#keep-playing'), actions.keepPlaying);
 

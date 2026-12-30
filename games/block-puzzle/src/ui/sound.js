@@ -1,3 +1,4 @@
+import { bindSoundToggle } from '../../../shared/game-settings.js?v=1';
 import { effectCue } from './celebration.js?v=1';
 
 const KEY = 'block-puzzle-audio-v1';
@@ -94,25 +95,22 @@ export function createSound(root) {
     }
   }
 
-  function bindToggle(id, key) {
-    const toggle = root.querySelector(id);
-    if (!toggle) return;
-    toggle.checked = preferences[key];
-    toggle.addEventListener('change', () => {
-      preferences = { ...preferences, [key]: toggle.checked };
+  function bindToggle(id, key, label) {
+    bindSoundToggle(root.querySelector(id), label, preferences[key], (on) => {
+      preferences = { ...preferences, [key]: on };
       save();
       if (key === 'bgm') {
-        if (toggle.checked) startMusic(true);
+        if (on) startMusic(true);
         else stopMusic();
-      } else if (!toggle.checked) {
+      } else if (!on) {
         for (const effect of effects.values()) effect.pause();
       }
       report();
     });
   }
 
-  bindToggle('#bgm-toggle', 'bgm');
-  bindToggle('#se-toggle', 'se');
+  bindToggle('#bgm-toggle', 'bgm', 'BGM');
+  bindToggle('#se-toggle', 'se', '効果音');
   const unlock = () => startMusic(true);
   for (const event of ['pointerdown', 'pointerup', 'keydown', 'click']) {
     root.addEventListener(event, unlock, { capture: true });

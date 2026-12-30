@@ -1,28 +1,9 @@
 :root {
-  color-scheme: light;
-  font-family: system-ui, -apple-system, sans-serif;
-  background: #f7f1e4;
-  color: #293f38;
-  --ink: #293f38;
-  --muted: #68766c;
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background: radial-gradient(ellipse at 50% 0, #fffdf5 0, #f7f1e4 70%);
-}
-main {
-  width: min(100%, 470px);
-  margin: auto;
-  padding: 18px 18px 22px;
-}
-button {
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  --game-width: 474px;
+  --game-card-padding: 12px;
+  --game-card-mobile-padding: 10px;
+  --ink: #233d3c;
+  --muted: #c1d2c4;
 }
 button:focus-visible,
 a:focus-visible,
@@ -30,38 +11,6 @@ summary:focus-visible,
 .board:focus-visible {
   outline: 3px solid #4e8d7f;
   outline-offset: 3px;
-}
-.top {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-h1 {
-  margin: 0;
-  font-size: 2.4rem;
-  font-weight: 850;
-  letter-spacing: -0.075em;
-  line-height: 1;
-  text-align: center;
-}
-.icon-button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #d7d8cd;
-  border-radius: 14px;
-  background: #fffdf5;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 1.8rem;
-  line-height: 1;
-}
-.back {
-  font-size: 2.2rem;
-  padding-bottom: 4px;
 }
 .scores {
   display: grid;
@@ -74,7 +23,7 @@ h1 {
   flex-direction: column;
   padding: 9px 12px;
   border-radius: 12px;
-  background: #e8e7dc;
+  background: #23483d;
   min-width: 0;
 }
 .score span {
@@ -89,10 +38,10 @@ h1 {
   overflow-wrap: anywhere;
 }
 .score.primary {
-  background: #d6e5d8;
+  background: #365b49;
 }
 .score.primary span {
-  color: #456952;
+  color: #e2e9dc;
 }
 .play-area {
   position: relative;
@@ -253,20 +202,6 @@ h1 {
   opacity: 0.5;
   cursor: default;
 }
-.help {
-  border-top: 1px solid #d7d8cd;
-  padding-top: 10px;
-  color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.65;
-}
-.help summary {
-  font-weight: 700;
-  cursor: pointer;
-}
-.help p {
-  margin: 8px 0;
-}
 .overlay {
   position: absolute;
   inset: 0;
@@ -308,12 +243,6 @@ h1 {
   font-weight: 750;
 }
 @media (max-height: 700px) {
-  main {
-    padding-top: 8px;
-  }
-  .top {
-    margin-bottom: 8px;
-  }
   .scores {
     margin-bottom: 9px;
   }
@@ -325,5 +254,17 @@ h1 {
   .tile.spawned,
   .tile.merged {
     animation: none;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 720px) {
+  :root {
+    --game-width: max(280px, calc(100dvh - 320px));
+  }
+}
+
+@media (min-width: 601px) {
+  :root {
+    --game-width: min(474px, max(280px, calc(100dvh - 385px)));
   }
 }

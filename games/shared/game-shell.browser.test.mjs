@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { serveTestSite } from '../../scripts/test-server.mjs';
+
+const server = await serveTestSite();
+let browser;
+try {
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--no-sandbox'],
+  });
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 1200, height: 800 },
+  ]) {
+    let headerBaseline;
+    const mobile = viewport.width < 600;
+    for (const [slug, playControl] of [
+      ['mancala', '#board'],
+      ['block-puzzle', '#hand'],
+      ['2048', '.controls'],
+    ]) {
+      const page = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
+      await page.goto(server.url + '/games/' + slug + '/');
+      const bar = page.locator('.topbar');
+      const title = page.locator('.intro h1');
+      const settings = page.locator('#settings');
+      const summary = settings.locator('summary').first();
+      const back = bar.locator('.back');
+      assert.equal(await back.innerText(), '← ゲーム一覧');
+      assert.equal((await summary.innerText()).replace(/\s+/g, ' '), '⚙ 設定');
+      const titleCenter = await title.boundingBox();
+      assert.ok(Math.abs(titleCenter.x + titleCenter.width / 2 - viewport.width / 2) < 1);
+      assert.equal(await settings.evaluate((el) => el.open), false);
+      assert.equal(await page.locator('.rules').evaluate((el) => el.open), false);
+      const values = [
+        await bar.boundingBox(),
+        await summary.boundingBox(),
+        await title.evaluate((el) => getComputedStyle(el).fontSize),
+      ];
+      if (!headerBaseline) headerBaseline = values;
+      else assert.deepEqual(values, headerBaseline);
+      assert.equal(await page.locator('#reset, #restart').isHidden(), true);
+      const playArea = await page.locator(playControl).boundingBox();
+      assert.ok(playArea.y + playArea.height <= viewport.height, slug + ' play control fits');
+      if (mobile) await summary.tap();
+      else await summary.click();
+      assert.equal(await settings.evaluate((el) => el.open), true);
+      assert.equal(await page.locator('#reset, #restart').isVisible(), true);
+      const panel = await settings.locator('.settings-panel').boundingBox();
+      assert.ok(panel.x >= 0 && panel.x + panel.width <= viewport.width);
+      await page.keyboard.press('Escape');
+      assert.equal(await settings.evaluate((el) => el.open), false);
+      await summary.click();
+      await page.locator('#close-settings').click();
+      assert.equal(await settings.evaluate((el) => el.open), false);
+      await summary.click();
+      await bar.click({ position: { x: values[0].width / 2, y: 5 } });
+      assert.equal(await settings.evaluate((el) => el.open), false);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+      if (process.env.GAME_SHELL_SCREENSHOTS) {
+        await page.screenshot({
+          path: process.env.GAME_SHELL_SCREENSHOTS + '/' + slug + '-' + viewport.width + '.png',
+          fullPage: true,
+        });
+      }
+      await page.close();
+    }
+  }
+} finally {
+  await browser?.close();
+  await server.close();
+}

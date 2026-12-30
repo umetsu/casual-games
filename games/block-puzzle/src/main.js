@@ -1,6 +1,7 @@
+import { bindGameSettings } from '../../shared/game-settings.js?v=1';
 import { createController } from './application/controller.js?v=2';
-import { createView } from './ui/puzzle-view.js?v=5';
-import { createSound } from './ui/sound.js?v=2';
+import { createView } from './ui/puzzle-view.js?v=shell1';
+import { createSound } from './ui/sound.js?v=shell1';
 
 const BEST_KEY = 'block-puzzle-best-v1';
 
@@ -32,3 +33,4 @@ const controller = createController({
 });
 view = createView(document, controller);
 controller.start();
+bindGameSettings(document);

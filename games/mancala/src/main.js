@@ -2,7 +2,7 @@
 import { createGameController } from './application/controller.js?v=domain1';
 import { chooseOpponentMove } from './application/opponent/difficulty.js?v=domain1';
 import { createBoardView } from './ui/board-view.js?v=domain1';
-import { createSettingsView } from './ui/settings-view.js?v=domain1';
+import { createSettingsView } from './ui/settings-view.js?v=shell1';
 import { createSound } from './ui/sound.js?v=domain1';
 
 const audio = createSound();

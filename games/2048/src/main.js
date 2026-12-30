@@ -1,6 +1,7 @@
+import { bindGameSettings } from '../../shared/game-settings.js?v=1';
 import { createController } from './application/controller.js?v=2';
-import { createView } from './ui/game-view.js?v=3';
-import { createSound } from './ui/sound.js?v=1';
+import { createView } from './ui/game-view.js?v=shell1';
+import { createSound } from './ui/sound.js?v=shell1';
 
 const BEST_KEY = '2048-best-v1';
 
@@ -31,4 +32,5 @@ const controller = createController({
 });
 view = createView(document, controller);
 controller.start();
+bindGameSettings(document);
 createSound(document);
