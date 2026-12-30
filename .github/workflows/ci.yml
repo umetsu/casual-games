@@ -18,5 +18,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Formatting diagnostics (temporary)
+        if: failure()
+        run: |
+          npm exec -- oxfmt --write games/block-puzzle/index.html games/block-puzzle/src/ui/style.css
+          git --no-pager diff --no-color -- games/block-puzzle/index.html games/block-puzzle/src/ui/style.css
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
