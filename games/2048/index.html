@@ -36,6 +36,13 @@
         <button data-direction="down" type="button" aria-label="下へ">↓</button>
         <button data-direction="right" type="button" aria-label="右へ">→</button>
       </div>
+      <details class="help audio-settings">
+        <summary>音の設定</summary>
+        <p>
+          <label><input id="bgm-toggle" type="checkbox" checked /> BGM</label>
+        </p>
+        <p id="sound-status"></p>
+      </details>
       <details class="help">
         <summary>遊び方</summary>
         <p>タイルを上下左右に動かします。同じ数字がぶつかると合体して2倍になります。</p>
@@ -44,6 +51,6 @@
         <p>動かせる方向がなくなると終了です。</p>
       </details>
     </main>
-    <script type="module" src="./src/main.js?v=3"></script>
+    <script type="module" src="./src/main.js?v=4"></script>
   </body>
 </html>

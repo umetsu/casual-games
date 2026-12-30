@@ -63,6 +63,11 @@ try {
     const initial = await readBoard();
     assert.deepEqual(initial.slice(0, 4), [2, 2, 0, 0]);
     await page.keyboard.press('ArrowUp');
+    const music = page.locator('[data-sound="focus"]');
+    await page.waitForFunction(() => {
+      return document.querySelector('[data-sound="focus"]').currentTime > 0;
+    });
+    assert.match(await music.getAttribute('src'), /focus-v1\.wav$/);
     assert.deepEqual(await readBoard(), initial);
     assert.equal(await page.locator('#score').innerText(), '0');
     const controls = await page.locator('.controls').boundingBox();
@@ -129,8 +134,20 @@ try {
     await page.locator('[data-index="2"][data-value="4"]').waitFor();
     assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 4, 2]);
     assert.equal(await page.locator('#score').innerText(), '4');
+    const settings = page.locator('.audio-settings summary');
+    if (mobile) await settings.tap();
+    else await settings.click();
+    await page.locator('#bgm-toggle').uncheck();
+    await page.waitForFunction(() => document.querySelector('[data-sound="focus"]').paused);
     await page.reload();
     await page.locator('.cell').first().waitFor();
+    await page.locator('.audio-settings summary').click();
+    assert.equal(await page.locator('#bgm-toggle').isChecked(), false);
+    await page.locator('#bgm-toggle').check();
+    await page.waitForFunction(() => {
+      return document.querySelector('[data-sound="focus"]').currentTime > 0;
+    });
+    await page.locator('.audio-settings summary').click();
     assert.equal(await page.locator('#best').innerText(), '4');
     assert.equal(await page.locator('#score').innerText(), '0');
     await page.keyboard.press('ArrowLeft');
