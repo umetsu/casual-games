@@ -2,6 +2,10 @@ import {initial,legal,traceMove,cpuMove,store} from './rules.js';
 import {createSound} from './sound.js';
 const $ = id=>document.getElementById(id);
 const audio=createSound();
+const difficultyHelp={easy:'目先の獲得＋40%はランダム',normal:'3手先まで読む',hard:'最大6手先まで読む'};
+function renderDifficulty(){const local=mode==='local';for(const id of ['difficulty-label','difficulty','difficulty-help'])$(id).hidden=local;
+ $('difficulty-help').textContent=difficultyHelp[$('difficulty').value];}
+$('difficulty').addEventListener('change',renderDifficulty);
 function bindAudioToggle(id,label,callback){
  const button=$(id);
  button.addEventListener('click',()=>{const on=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(on));button.textContent=label+(on?' ON':' OFF');callback(on);});
@@ -73,8 +77,8 @@ async function play(i,computer=false){
 }
 function schedule(){
  clearTimeout(timer);
- if(mode==='cpu'&&!state.over&&state.turn===1)timer=setTimeout(()=>play(cpuMove(state),true),Math.max(400,pace()*2));
+ if(mode==='cpu'&&!state.over&&state.turn===1)timer=setTimeout(()=>play(cpuMove(state,$('difficulty').value),true),Math.max(400,pace()*2));
 }
 function reset(){generation++;clearTimeout(timer);frame=null;state=initial();render();}
-$('mode').addEventListener('change',e=>{mode=e.target.value;reset();});
-$('reset').addEventListener('click',reset);$('again').addEventListener('click',reset);render();
+$('mode').addEventListener('change',e=>{mode=e.target.value;renderDifficulty();reset();});
+$('reset').addEventListener('click',reset);$('again').addEventListener('click',reset);renderDifficulty();render();

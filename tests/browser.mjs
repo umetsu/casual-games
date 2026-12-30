@@ -22,7 +22,9 @@ try{
   const tones=await page.evaluate(()=>window.audioStarted.tone);
   await page.locator('#bgm').click();await page.waitForFunction(before=>window.audioStarted.tone>before,tones);
   await page.locator('#bgm').click();
-  await page.locator('#mode').selectOption('local');await page.locator('[data-pit="2"]').click();
+  assert.equal(await page.locator('#difficulty').inputValue(),'normal');
+  await page.locator('#difficulty').selectOption('hard');assert.match(await page.locator('#difficulty-help').innerText(),/6手/);
+  await page.locator('#mode').selectOption('local');assert.equal(await page.locator('#difficulty').isHidden(),true);await page.locator('[data-pit="2"]').click();
   assert.equal(await page.locator('.board.animating').count(),1);
   assert.equal(await page.locator('[data-pit="2"] .count').innerText(),'0');
   assert.match(await page.locator('#progress-text').innerText(),/4 \/ 4/);
@@ -44,7 +46,9 @@ try{
   await page.locator('#again').click();assert.equal(await page.locator('#score1').innerText(),'0');
   await page.locator('[data-pit="0"]').click();await page.locator('#reset').click();
   await page.waitForTimeout(500);assert.equal(await page.locator('[data-pit="0"] .count').innerText(),'4');assert.equal(await page.locator('.board.animating').count(),0);
-  await page.locator('#mode').selectOption('cpu');await page.locator('[data-pit="0"]').click();
+  await page.locator('#mode').selectOption('cpu');assert.equal(await page.locator('#difficulty').isVisible(),true);
+  await page.locator('#difficulty').selectOption('easy');assert.match(await page.locator('#difficulty-help').innerText(),/40%/);
+  await page.locator('#difficulty').selectOption('hard');await page.locator('[data-pit="0"]').click();
   await page.waitForFunction(()=>document.getElementById('turn').textContent==='あなたの番' || !document.getElementById('finish').hidden);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);assert.deepEqual(errors,[]);
   if(process.env.SCREENSHOT_PATH&&viewport.width===390)await page.screenshot({path:process.env.SCREENSHOT_PATH,fullPage:true});
