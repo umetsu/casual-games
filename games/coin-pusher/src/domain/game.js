@@ -1,12 +1,13 @@
 import {
   advanceTable,
+  aimX,
   CYCLE,
   landedCoin,
-  LANES,
   pusherFront,
   seedTable,
   STEP,
-} from './table.js?v=1';
+  validAngle,
+} from './table.js?v=2';
 
 export const INITIAL_HAND = 32;
 export const DROP_TIME = 0.27;
@@ -33,13 +34,13 @@ export function canDrop(game) {
   return !game.finished && game.hand > 0 && game.time >= game.nextDrop;
 }
 
-export function dropCoin(game, lane, sample) {
-  if (!canDrop(game) || !Number.isInteger(lane) || lane < 0 || lane >= LANES.length) return null;
+export function dropCoin(game, angle, sample) {
+  if (!canDrop(game) || !validAngle(angle)) return null;
   const offset = (sample - 0.5) * 4;
   const incoming = {
     id: game.nextId,
-    x: LANES[lane] + offset,
-    vx: offset * 3,
+    x: aimX(angle) + offset,
+    vx: angle * 0.4 + offset * 3,
     age: 0,
   };
   return {

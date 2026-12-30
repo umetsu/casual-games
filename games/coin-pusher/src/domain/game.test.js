@@ -9,26 +9,26 @@ import {
   newGame,
   tokenCount,
 } from './game.js';
-import { CYCLE, LANES, STEP } from './table.js';
+import { aimX, CYCLE, MAX_ANGLE, STEP } from './table.js';
 
 function advance(game, seconds) {
   for (let i = 0; i < Math.ceil(seconds / STEP); i++) game = advanceGame(game).game;
   return game;
 }
 
-test('a legal insertion spends one virtual coin and uses the selected lane before landing', () => {
+test('a legal insertion spends one virtual coin and uses the selected angle before landing', () => {
   const initial = newGame();
-  const inserted = dropCoin(initial, 1, 0.5);
+  const inserted = dropCoin(initial, -17, 0.5);
   assert.equal(initial.hand, INITIAL_HAND);
   assert.equal(inserted.hand, INITIAL_HAND - 1);
   assert.equal(inserted.score, 0);
   assert.equal(inserted.incoming.length, 1);
-  assert.equal(inserted.incoming[0].x, LANES[1]);
+  assert.equal(inserted.incoming[0].x, aimX(-17));
   assert.equal(inserted.coins.length, initial.coins.length);
   assert.equal(canDrop(inserted), false);
   assert.equal(dropCoin(inserted, 2, 0.5), null);
-  assert.equal(dropCoin(initial, 5, 0.5), null);
-  assert.equal(dropCoin(initial, -1, 0.5), null);
+  assert.equal(dropCoin(initial, MAX_ANGLE + 1, 0.5), null);
+  assert.equal(dropCoin(initial, -MAX_ANGLE - 1, 0.5), null);
   const landed = advance(inserted, 0.35);
   assert.equal(landed.incoming.length, 0);
   assert.equal(landed.coins.length, initial.coins.length + 1);
@@ -36,14 +36,14 @@ test('a legal insertion spends one virtual coin and uses the selected lane befor
   assert.equal(tokenCount(landed), tokenCount(initial));
 });
 
-test('every lane can physically push coins past the lip with different pusher timings', () => {
+test('different angles can physically push coins past the lip with different pusher timings', () => {
   const initialCount = tokenCount(newGame());
-  for (const lane of LANES.keys()) {
+  for (const angle of [-25, -12, 0, 12, 25]) {
     for (const delay of [0, 0.5, 1.2, 2]) {
       const before = advance(newGame(), delay);
       assert.equal(before.score, 0);
-      const result = advance(dropCoin(before, lane, 0.5), 6);
-      assert.ok(result.score > 0, 'lane ' + lane + ' phase ' + delay);
+      const result = advance(dropCoin(before, angle, 0.5), 8);
+      assert.ok(result.score > 0, 'angle ' + angle + ' phase ' + delay);
       assert.equal(result.hand, INITIAL_HAND - 1 + result.score);
       assert.equal(tokenCount(result), initialCount);
     }
@@ -78,7 +78,7 @@ test('a minute of repeated insertions conserves unique tokens without deadlock',
   let drops = 0;
   for (let i = 0; i < 3600; i++) {
     if (i % 30 === 0 && canDrop(game)) {
-      game = dropCoin(game, drops % LANES.length, 0.3 + (drops % 7) / 15);
+      game = dropCoin(game, [-25, -12, 0, 12, 25][drops % 5], 0.3 + (drops % 7) / 15);
       drops++;
     }
     game = advanceGame(game).game;

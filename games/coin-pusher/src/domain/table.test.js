@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceTable, CYCLE, LIP, pusherFront, RADIUS, seedTable, STEP, WIDTH } from './table.js';
+import {
+  advanceTable,
+  aimAngle,
+  aimX,
+  CYCLE,
+  landedCoin,
+  LIP,
+  MAX_ANGLE,
+  pusherFront,
+  RADIUS,
+  seedTable,
+  STEP,
+  WIDTH,
+} from './table.js';
 
 test('pusher oscillates through a fixed stroke and returns to its starting edge', () => {
   assert.equal(pusherFront(0), 34);
@@ -61,4 +74,41 @@ test('only coins physically crossing the front edge leave the table', () => {
     result.coins.map((item) => item.id),
     [2],
   );
+});
+
+test('aim is continuous across the table and remains within the side rails', () => {
+  assert.equal(aimX(0), WIDTH / 2);
+  assert.equal(aimAngle(0), -MAX_ANGLE);
+  assert.equal(aimAngle(WIDTH), MAX_ANGLE);
+  assert.ok(aimX(-MAX_ANGLE) > RADIUS);
+  assert.ok(aimX(MAX_ANGLE) < WIDTH - RADIUS);
+  for (let angle = -MAX_ANGLE; angle <= MAX_ANGLE; angle++) {
+    assert.equal(aimAngle(aimX(angle)), angle);
+  }
+});
+
+test('a coin on the raised plate moves backwards on retraction and eventually drops', () => {
+  const time = CYCLE / 2;
+  const incoming = { id: 1, x: 150, vx: 0 };
+  const raised = landedCoin(incoming, pusherFront(time));
+  assert.equal(raised.onPusher, true);
+  assert.equal(landedCoin(incoming, pusherFront(0)).onPusher, undefined);
+  let coins = [raised];
+  let movedBack = false;
+  let previousY = raised.y;
+  for (let i = 0; i < 240; i++) {
+    const result = advanceTable(coins, time + i * STEP);
+    assert.equal(result.escaped.length, 0);
+    assert.equal(result.coins.length, 1);
+    coins = result.coins;
+    if (coins[0].onPusher && coins[0].y < previousY) movedBack = true;
+    if (!coins[0].onPusher) {
+      assert.ok(coins[0].y >= pusherFront(time + (i + 1) * STEP) + RADIUS);
+      break;
+    }
+    previousY = coins[0].y;
+  }
+  assert.equal(movedBack, true);
+  assert.equal(coins[0].onPusher, undefined);
+  assert.equal(raised.y, 60);
 });

@@ -27,12 +27,12 @@ test('frame scheduling, real payout events, best and sound can be driven by dete
   });
   controller.start();
   assert.equal(view.hand, 32);
-  controller.select(0);
-  assert.equal(view.lane, 0);
-  assert.equal(controller.drop(2), true);
+  controller.select(-28);
+  assert.equal(view.angle, -28);
+  assert.equal(controller.drop(0), true);
   assert.equal(view.hand, 31);
   assert.equal(draws, 1);
-  assert.equal(controller.drop(2), false);
+  assert.equal(controller.drop(0), false);
   assert.equal(draws, 1);
   assert.deepEqual(sounds, ['drop']);
   for (let i = 0; i < 350; i++) scheduled((i * 1000) / 60);
@@ -46,5 +46,5 @@ test('frame scheduling, real payout events, best and sound can be driven by dete
   assert.equal(view.score, 0);
   assert.equal(view.hand, 32);
   assert.equal(view.best, best);
-  assert.equal(view.lane, 2);
+  assert.equal(view.angle, 0);
 });

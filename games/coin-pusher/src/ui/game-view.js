@@ -1,5 +1,5 @@
-import { LANES } from '../domain/table.js?v=1';
-import { createCabinet, SCENE_WIDTH } from './cabinet.js?v=1';
+import { aimAngle, MAX_ANGLE } from '../domain/table.js?v=2';
+import { createCabinet, SCENE_WIDTH } from './cabinet.js?v=2';
 
 function bindActivation(button, activate) {
   let pointer = null;
@@ -33,50 +33,50 @@ function bindActivation(button, activate) {
 export function createView(root, actions) {
   const canvas = root.querySelector('#board');
   const settings = root.querySelector('#settings');
-  const lanes = [...root.querySelectorAll('[data-lane]')];
+  const aim = root.querySelector('#aim');
+  const angleLabel = root.querySelector('#angle-value');
   const hand = root.querySelector('#hand');
   const score = root.querySelector('#score');
   const best = root.querySelector('#best');
   const status = root.querySelector('#status');
   const cabinet = createCabinet(root, canvas);
-  let selected = 2;
+  let selected = 0;
   let pointer = null;
 
-  function drop(lane = selected) {
+  function drop() {
     if (settings.open) {
       settings.open = false;
       return;
     }
-    actions.drop(lane);
+    actions.drop(selected);
   }
 
-  function laneAt(clientX) {
+  function aimAt(clientX) {
     const rect = canvas.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * SCENE_WIDTH - 10;
-    let nearest = 0;
-    for (let lane = 1; lane < LANES.length; lane++) {
-      if (Math.abs(x - LANES[lane]) < Math.abs(x - LANES[nearest])) nearest = lane;
-    }
-    return nearest;
+    actions.select(aimAngle(x));
   }
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || pointer) return;
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    canvas.setPointerCapture(pointer.id);
+    if (event.button !== 0 || pointer !== null || settings.open || aim.disabled) return;
+    pointer = event.pointerId;
+    canvas.setPointerCapture(pointer);
+    aimAt(event.clientX);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (pointer === event.pointerId) aimAt(event.clientX);
   });
   canvas.addEventListener('pointerup', (event) => {
-    if (pointer?.id !== event.pointerId) return;
-    const travel = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+    if (pointer !== event.pointerId) return;
+    aimAt(event.clientX);
     pointer = null;
-    if (travel < 24) drop(laneAt(event.clientX));
   });
   const cancel = (event) => {
-    if (pointer?.id === event.pointerId) pointer = null;
+    if (pointer === event.pointerId) pointer = null;
   };
   canvas.addEventListener('pointercancel', cancel);
   canvas.addEventListener('lostpointercapture', cancel);
-  for (const button of lanes) bindActivation(button, () => drop(Number(button.dataset.lane)));
+  aim.addEventListener('input', () => actions.select(Number(aim.value)));
   bindActivation(root.querySelector('#drop'), () => drop());
   bindActivation(root.querySelector('#restart'), () => {
     settings.open = false;
@@ -86,10 +86,11 @@ export function createView(root, actions) {
 
   root.addEventListener('keydown', (event) => {
     if (settings.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target === aim) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      const offset = event.key === 'ArrowLeft' ? -1 : 1;
-      actions.select(Math.min(LANES.length - 1, Math.max(0, selected + offset)));
+      const offset = event.key === 'ArrowLeft' ? -5 : 5;
+      actions.select(Math.min(MAX_ANGLE, Math.max(-MAX_ANGLE, selected + offset)));
     }
     if (
       (event.key === ' ' || event.key === 'Enter') &&
@@ -106,7 +107,9 @@ export function createView(root, actions) {
   }
 
   function render(model) {
-    selected = model.lane;
+    selected = model.angle;
+    aim.value = String(selected);
+    setText(angleLabel, (selected > 0 ? '+' : '') + selected + '°');
     setText(hand, model.hand);
     setText(score, model.score);
     setText(best, model.best);
@@ -115,19 +118,19 @@ export function createView(root, actions) {
       model.recentPaid
         ? '+' + model.recentPaid + '枚 回収！'
         : model.hand
-          ? '投入位置を選ぼう'
+          ? 'ドラッグで狙いを調整'
           : '最後の回収を待っています…',
     );
-    for (const button of lanes) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.lane) === selected));
-      button.disabled = model.finished || model.hand === 0;
-    }
+    aim.disabled = model.finished || model.hand === 0;
     root.querySelector('#drop').disabled = model.finished || model.hand === 0;
     root.querySelector('#finish').hidden = !model.finished;
     setText(root.querySelector('#final-score'), model.score);
     canvas.dataset.nextId = model.nextId;
     canvas.dataset.ready = String(model.ready);
     canvas.dataset.pusher = model.front.toFixed(2);
+    canvas.dataset.angle = model.angle;
+    const upper = model.coins.find((coin) => coin.onPusher);
+    canvas.dataset.ridingY = upper ? upper.y.toFixed(2) : '';
     canvas.dataset.tableCoins = model.coins.length;
     canvas.dataset.incoming = model.incoming.length;
     canvas.dataset.falling = model.falling.length;

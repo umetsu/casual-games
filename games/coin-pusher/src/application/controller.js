@@ -1,10 +1,10 @@
-import { advanceGame, canDrop, dropCoin, newGame } from '../domain/game.js?v=1';
-import { LANES, pusherFront, STEP } from '../domain/table.js?v=1';
+import { advanceGame, canDrop, dropCoin, newGame } from '../domain/game.js?v=2';
+import { pusherFront, STEP, validAngle } from '../domain/table.js?v=2';
 
 export function createController({ random, readBest, writeBest, render, playSound, requestFrame }) {
   let game = newGame();
   let best = readBest();
-  let lane = 2;
+  let angle = 0;
   let recentPaid = 0;
   let lastPaid = -10;
   let lastSound = -10;
@@ -16,7 +16,7 @@ export function createController({ random, readBest, writeBest, render, playSoun
     render({
       ...game,
       best,
-      lane,
+      angle,
       front: pusherFront(game.time),
       ready: canDrop(game),
       recentPaid: game.time - lastPaid < 1.2 ? recentPaid : 0,
@@ -57,19 +57,19 @@ export function createController({ random, readBest, writeBest, render, playSoun
   }
 
   function select(next) {
-    if (!Number.isInteger(next) || next < 0 || next >= LANES.length) return;
-    lane = next;
+    if (!validAngle(next)) return;
+    angle = next;
     display();
   }
 
-  function drop(next = lane) {
-    if (!Number.isInteger(next) || next < 0 || next >= LANES.length) return false;
-    lane = next;
+  function drop(next = angle) {
+    if (!validAngle(next)) return false;
+    angle = next;
     if (!canDrop(game)) {
       display();
       return false;
     }
-    const updated = dropCoin(game, lane, random());
+    const updated = dropCoin(game, angle, random());
     game = updated;
     playSound('drop');
     display();
@@ -78,7 +78,7 @@ export function createController({ random, readBest, writeBest, render, playSoun
 
   function restart() {
     game = newGame();
-    lane = 2;
+    angle = 0;
     lastPaid = lastSound = -10;
     recentPaid = 0;
     lastTime = null;

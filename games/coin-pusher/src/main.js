@@ -1,6 +1,6 @@
 import { bindGameSettings } from '../../shared/game-settings.js?v=1';
-import { createController } from './application/controller.js?v=1';
-import { createView } from './ui/game-view.js?v=1';
+import { createController } from './application/controller.js?v=2';
+import { createView } from './ui/game-view.js?v=2';
 import { createSound } from './ui/sound.js?v=1';
 
 const BEST_KEY = 'coin-pusher-best-v1';

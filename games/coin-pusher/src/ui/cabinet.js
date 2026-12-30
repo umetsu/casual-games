@@ -1,5 +1,14 @@
-import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=1';
-import { LANES, LIP, RADIUS, WIDTH } from '../domain/table.js?v=1';
+import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=2';
+import {
+  aimX,
+  DROP_Y,
+  dropLandingY,
+  LAUNCH_X,
+  LAUNCH_Y,
+  LIP,
+  RADIUS,
+  WIDTH,
+} from '../domain/table.js?v=2';
 
 export const SCENE_WIDTH = 320;
 export const SCENE_HEIGHT = 346;
@@ -108,32 +117,56 @@ export function createCabinet(root, canvas) {
     plate.addColorStop(0, '#345c56');
     plate.addColorStop(1, '#6c9990');
     round(ctx, OFFSET, OFFSET, WIDTH, model.front, 4, plate);
-    for (let y = OFFSET + 8; y < OFFSET + model.front - 6; y += 9) {
+    for (let y = OFFSET + model.front - 16; y > OFFSET + 2; y -= 9) {
       round(ctx, OFFSET + 6, y, WIDTH - 12, 1, 0.5, '#b5d2b944');
     }
     round(ctx, OFFSET + 2, OFFSET + model.front - 7, WIDTH - 4, 7, 2, '#b8d5c6');
+    round(ctx, OFFSET + 2, OFFSET + model.front, WIDTH - 4, 4, 1, '#254640');
     ctx.fillStyle = '#edf3d9';
     ctx.font = 'bold 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('押し板', SCENE_WIDTH / 2, OFFSET + model.front - 12);
 
-    for (const [lane, x] of LANES.entries()) {
-      const active = lane === model.lane;
-      circle(ctx, x + OFFSET, 15, active ? 7 : 5, active ? '#ffe29d' : '#97b2a0');
-      ctx.beginPath();
-      ctx.moveTo(x + OFFSET, 22);
-      ctx.lineTo(x + OFFSET - 4, 18);
-      ctx.lineTo(x + OFFSET + 4, 18);
-      ctx.closePath();
-      ctx.fillStyle = active ? '#ffe29d' : '#97b2a0';
-      ctx.fill();
+    for (const item of model.coins) {
+      if (!item.onPusher) coin(item.x + OFFSET, item.y + OFFSET);
+    }
+    for (const item of model.coins) {
+      if (item.onPusher) {
+        circle(ctx, item.x + OFFSET + 1, item.y + OFFSET + 3, RADIUS, '#182f2f88');
+        coin(item.x + OFFSET, item.y + OFFSET);
+      }
     }
 
-    for (const item of model.coins) coin(item.x + OFFSET, item.y + OFFSET);
+    // The real launch direction, from the fixed chute to the selected landing point.
+    const targetX = aimX(model.angle) + OFFSET;
+    const targetY = DROP_Y + OFFSET;
+    const startX = LAUNCH_X + OFFSET;
+    const startY = LAUNCH_Y + OFFSET;
+    ctx.save();
+    ctx.strokeStyle = '#fff2bd';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(targetX, targetY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(targetX, targetY, RADIUS + 2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.translate(startX, startY);
+    ctx.rotate(Math.PI + (model.angle * Math.PI) / 180);
+    round(ctx, -7, -7, 14, 21, 5, '#e6c077');
+    round(ctx, -4, 4, 8, 9, 3, '#84622e');
+    ctx.restore();
     for (const item of model.incoming) {
       const progress = Math.min(1, item.age / DROP_TIME);
-      const y = 7 + (model.front + RADIUS + 5) * progress;
-      coin(item.x + OFFSET, y, reduced.matches ? 1 : 1.32 - 0.32 * progress);
+      const x = LAUNCH_X + (item.x - LAUNCH_X) * progress + OFFSET;
+      const y = LAUNCH_Y + (dropLandingY(model.front) - LAUNCH_Y) * progress + OFFSET;
+      // Scale and shadow make the coin rise over the lower deck before landing.
+      const lift = reduced.matches ? 0 : Math.sin(progress * Math.PI);
+      circle(ctx, x + 3, y + 5, RADIUS * (1 - 0.25 * lift), '#172f2b66');
+      coin(x, y - 12 * lift, 1 + 0.25 * lift);
     }
     for (const item of model.falling) {
       const progress = Math.min(1, item.age / FALL_TIME);

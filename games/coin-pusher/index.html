@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#183f36" />
     <title>コインプッシャー | Casual Games</title>
-    <link rel="stylesheet" href="./src/ui/style.css?v=1" />
+    <link rel="stylesheet" href="./src/ui/style.css?v=2" />
     <link rel="stylesheet" href="../shared/game-shell.css?v=1" />
   </head>
   <body>
@@ -47,7 +47,7 @@
               id="board"
               class="cabinet"
               role="img"
-              aria-label="コインの台。左右キーで位置を選び、スペースで投入。"
+              aria-label="コインの台。ドラッグまたは左右キーで角度を調整し、スペースで投入。"
               tabindex="0"
             ></canvas>
             <div id="finish" class="finish" hidden>
@@ -58,45 +58,32 @@
             </div>
           </div>
           <div class="controls">
-            <p id="status" class="status" role="status">投入位置を選ぼう</p>
-            <div class="lanes" role="group" aria-label="投入位置">
-              <button data-lane="0" type="button" aria-pressed="false" aria-label="左端から投入">
-                左端
-              </button>
-              <button data-lane="1" type="button" aria-pressed="false" aria-label="左から投入">
-                左
-              </button>
-              <button data-lane="2" type="button" aria-pressed="true" aria-label="中央から投入">
-                中央
-              </button>
-              <button data-lane="3" type="button" aria-pressed="false" aria-label="右から投入">
-                右
-              </button>
-              <button data-lane="4" type="button" aria-pressed="false" aria-label="右端から投入">
-                右端
-              </button>
-            </div>
+            <p id="status" class="status" role="status">ドラッグで狙いを調整</p>
+            <label class="aim-control" for="aim">
+              <span>発射角度 <output id="angle-value" for="aim">0°</output></span>
+              <input id="aim" type="range" min="-25" max="25" step="1" value="0" />
+            </label>
             <button type="button" id="drop" class="drop">
               <span aria-hidden="true">◉</span> コイン投入
             </button>
-            <p class="input-hint">台をタップ、またはボタンで投入</p>
+            <p class="input-hint">台を左右にドラッグしても調整できます</p>
           </div>
         </div>
       </section>
       <details class="rules">
         <summary>遊び方</summary>
         <p>
-          好きな横位置からコインを投入します。往復する押し板がコインを押し、手前から落ちたコインを回収します。
+          手前の発射口から奥へ向けてコインを飛ばします。発射角度をドラッグで調整できます。コインは押し板の上にも乗り、往復する板と一緒に動いてから下の段へ落ちます。手前から落ちたコインを回収します。
         </p>
         <p>
           回収したコインは得点になり、手持ちへ戻ります。手持ちがなくなったら、最後の回収を待って終了です。
         </p>
         <p>
-          台のタップや投入位置ボタンで操作できます。キーボードでは左右キーで位置を選び、台にフォーカスしてスペースキーで投入できます。
+          台やスライダーを左右にドラッグして角度を調整し、投入ボタンでコインを発射します。キーボードでは左右キーで角度を調整し、台にフォーカスしてスペースキーで投入できます。
         </p>
         <p>ゲーム内の架空のコインだけを使います。購入・換金はありません。</p>
       </details>
     </main>
-    <script type="module" src="./src/main.js?v=1"></script>
+    <script type="module" src="./src/main.js?v=2"></script>
   </body>
 </html>

@@ -52,20 +52,51 @@ try {
     assert.notEqual(await board.evaluate((el) => el.toDataURL()), frame);
     assert.equal(await page.locator('#score').innerText(), '0');
 
+    // Drag the board to aim without consuming a coin.
+    const bounds = await board.boundingBox();
+    const from = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 3 };
+    const to = { x: bounds.x + bounds.width * 0.65, y: from.y };
+    if (mobile) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach();
+    } else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 5 });
+      await page.mouse.up();
+    }
+    await page.waitForFunction(() => Number(document.querySelector('#aim').value) > 5);
+    assert.equal(await board.getAttribute('data-next-id'), String(initialId));
+    const angle = Number(await board.getAttribute('data-angle'));
+    assert.ok(angle < 25);
+    assert.equal(await page.locator('#angle-value').innerText(), '+' + angle + '°');
+
     await page.evaluate(() => {
       const canvas = document.querySelector('#board');
       window.observedFalling = false;
+      window.observedRetraction = false;
+      let prior = null;
       new MutationObserver(() => {
         if (Number(canvas.dataset.falling) > 0) window.observedFalling = true;
-      }).observe(canvas, { attributes: true, attributeFilter: ['data-falling'] });
+        const y = canvas.dataset.ridingY;
+        if (y === '') {
+          prior = null;
+          return;
+        }
+        const current = { y: Number(y), front: Number(canvas.dataset.pusher) };
+        if (prior && current.front < prior.front && current.y < prior.y)
+          window.observedRetraction = true;
+        prior = current;
+      }).observe(canvas, { attributes: true });
     });
-    if (mobile) {
-      const bounds = await board.boundingBox();
-      await board.tap({ position: { x: bounds.width / 2, y: bounds.height / 3 } });
-    } else {
+    // Launch near the front of the stroke, so this drop lands on the raised plate.
+    await page.waitForFunction(() => Number(document.querySelector('#board').dataset.pusher) > 90);
+    if (mobile) await page.locator('#drop').tap();
+    else {
       await board.focus();
-      await page.keyboard.press('ArrowRight');
-      assert.equal(await page.locator('[data-lane="3"]').getAttribute('aria-pressed'), 'true');
       await page.keyboard.press('Space');
     }
     await page.waitForFunction((id) => {
@@ -77,6 +108,7 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-sound="drop"]').currentTime > 0);
     await page.waitForFunction(() => Number(document.querySelector('#score').textContent) > 0);
     assert.equal(await page.evaluate(() => window.observedFalling), true);
+    assert.equal(await page.evaluate(() => window.observedRetraction), true);
     await page.waitForFunction(
       () => document.querySelector('[data-sound="payout"]').currentTime > 0,
     );
@@ -93,13 +125,16 @@ try {
     assert.match(await music.getAttribute('src'), /cabinet-v1\.wav$/);
 
     await page.waitForFunction(() => document.querySelector('#board').dataset.ready === 'true');
-    const left = page.getByRole('button', { name: '左端から投入' });
-    if (mobile) await left.tap();
-    else await left.click();
+    const slider = page.locator('#aim');
+    await slider.focus();
+    await page.keyboard.press('Home');
+    await page.waitForFunction(() => Number(document.querySelector('#board').dataset.angle) === -25);
+    if (mobile) await page.locator('#drop').tap();
+    else await page.locator('#drop').click();
     await page.waitForFunction((id) => {
       return Number(document.querySelector('#board').dataset.nextId) === id + 2;
     }, initialId);
-    assert.equal(await left.getAttribute('aria-pressed'), 'true');
+    assert.equal(await slider.inputValue(), '-25');
     assert.equal(await tokenCount(), count);
 
     if (process.env.COIN_SCREENSHOT_PATH && mobile)

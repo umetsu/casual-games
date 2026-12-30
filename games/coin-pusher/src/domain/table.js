@@ -3,12 +3,16 @@ export const LIP = 286;
 export const RADIUS = 11;
 export const CYCLE = 2.8;
 export const STEP = 1 / 60;
-export const LANES = [36, 93, 150, 207, 264];
+export const MAX_ANGLE = 25;
+export const LAUNCH_X = WIDTH / 2;
+export const LAUNCH_Y = LIP + 20;
+export const DROP_Y = 60;
 
 const MIN_X = RADIUS;
 const MAX_X = WIDTH - RADIUS;
 const DIAMETER = RADIUS * 2;
 const PASSES = 7;
+const PUSHER_SLIDE = 16;
 
 export function pusherFront(time) {
   return 34 + (58 * (1 - Math.cos((2 * Math.PI * (time % CYCLE)) / CYCLE))) / 2;
@@ -25,11 +29,36 @@ export function seedTable() {
   return coins;
 }
 
-export function landedCoin(incoming, front) {
-  return { id: incoming.id, x: incoming.x, y: front + RADIUS + 2, vx: incoming.vx, vy: 90 };
+export function aimX(angle) {
+  return LAUNCH_X + Math.tan((angle * Math.PI) / 180) * (LAUNCH_Y - DROP_Y);
 }
 
-function constrain(coin, front, speed) {
+export function aimAngle(x) {
+  const angle = (Math.atan((x - LAUNCH_X) / (LAUNCH_Y - DROP_Y)) * 180) / Math.PI;
+  return Math.round(Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, angle)));
+}
+
+export function validAngle(angle) {
+  return Number.isInteger(angle) && Math.abs(angle) <= MAX_ANGLE;
+}
+
+export function dropLandingY(front) {
+  return front >= DROP_Y + RADIUS ? DROP_Y : Math.max(DROP_Y, front + RADIUS + 2);
+}
+
+export function landedCoin(incoming, front) {
+  const onPusher = front >= DROP_Y + RADIUS;
+  return {
+    id: incoming.id,
+    x: incoming.x,
+    y: dropLandingY(front),
+    vx: incoming.vx,
+    vy: onPusher ? 0 : 90,
+    ...(onPusher ? { onPusher: true } : {}),
+  };
+}
+
+function constrainRails(coin) {
   if (coin.x < MIN_X) {
     coin.x = MIN_X;
     coin.vx = Math.max(0, coin.vx);
@@ -37,6 +66,10 @@ function constrain(coin, front, speed) {
     coin.x = MAX_X;
     coin.vx = Math.min(0, coin.vx);
   }
+}
+
+function constrainDeck(coin, front, speed) {
+  constrainRails(coin);
   const behindPusher = front + RADIUS - coin.y;
   if (behindPusher > 0) {
     coin.y += behindPusher;
@@ -68,29 +101,68 @@ function separate(a, b) {
   }
 }
 
-/** Pure fixed-step circle collisions, driven by a moving solid pusher edge. */
-export function advanceTable(coins, oldTime, dt = STEP) {
-  const front = pusherFront(oldTime + dt);
-  const speed = (front - pusherFront(oldTime)) / dt;
-  const damping = Math.exp(-3.5 * dt);
-  const next = coins.map((coin) => ({
-    ...coin,
-    x: coin.x + coin.vx * dt,
-    y: coin.y + coin.vy * dt,
-    vx: coin.vx * damping,
-    vy: coin.vy * damping,
-  }));
+function constrainPusher(coin) {
+  constrainRails(coin);
+  if (coin.y < RADIUS) {
+    coin.y = RADIUS;
+    coin.vy = Math.max(0, coin.vy);
+  }
+}
+
+function resolveCollisions(coins, constrain) {
   for (let pass = 0; pass < PASSES; pass++) {
-    for (let i = 0; i < next.length; i++) {
-      const a = next[i];
-      constrain(a, front, speed);
-      for (let j = i + 1; j < next.length; j++) separate(a, next[j]);
+    for (let i = 0; i < coins.length; i++) {
+      const a = coins[i];
+      constrain(a);
+      for (let j = i + 1; j < coins.length; j++) separate(a, coins[j]);
     }
   }
-  const onTable = [];
+  for (const coin of coins) constrain(coin);
+}
+
+/** Upper coins ride the moving surface; lower coins collide with its solid edge. */
+export function advanceTable(coins, oldTime, dt = STEP) {
+  const front = pusherFront(oldTime + dt);
+  const travel = front - pusherFront(oldTime);
+  const speed = travel / dt;
+  const damping = Math.exp(-3.5 * dt);
+  const upper = [];
+  const lower = [];
+  for (const coin of coins) {
+    const next = {
+      ...coin,
+      x: coin.x + coin.vx * dt,
+      y: coin.y + coin.vy * dt,
+      vx: coin.vx * damping,
+      vy: coin.vy * damping,
+    };
+    if (coin.onPusher) {
+      // Velocity on the raised surface is relative to the plate.
+      next.y += travel + PUSHER_SLIDE * dt;
+      upper.push(next);
+    } else {
+      lower.push(next);
+    }
+  }
+
+  resolveCollisions(upper, constrainPusher);
+  const riding = [];
+  for (const coin of upper) {
+    if (coin.y >= front) {
+      // The centre has slipped past the raised edge, onto the lower deck.
+      delete coin.onPusher;
+      coin.y = front + RADIUS + 2;
+      coin.vy = Math.max(90, speed + coin.vy + PUSHER_SLIDE);
+      lower.push(coin);
+    } else {
+      riding.push(coin);
+    }
+  }
+
+  resolveCollisions(lower, (coin) => constrainDeck(coin, front, speed));
+  const onTable = [...riding];
   const escaped = [];
-  for (const coin of next) {
-    constrain(coin, front, speed);
+  for (const coin of lower) {
     if (coin.y >= LIP) escaped.push(coin);
     else onTable.push(coin);
   }

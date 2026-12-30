@@ -81,29 +81,33 @@
   min-height: 1.4em;
   margin: 0;
 }
-.lanes {
+.aim-control {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
-}
-.lanes button {
+  gap: 2px;
   min-width: 0;
-  min-height: 46px;
-  padding: 3px 1px;
-  border: 1px solid #527569;
-  border-radius: 10px;
-  background: #284e42;
   color: #f6f2e2;
-  font-size: clamp(0.67rem, 3vw, 0.84rem);
+  font-size: 0.82rem;
   font-weight: 760;
-  touch-action: manipulation;
 }
-.lanes button[aria-pressed='true'] {
-  background: #e4c680;
-  border-color: #ffe3a2;
-  color: #3e3621;
+.aim-control span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
-.lanes button:active,
+.aim-control output {
+  color: #ffe4a4;
+  font-variant-numeric: tabular-nums;
+}
+.aim-control input {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: #e6b95e;
+}
+.aim-control input:focus-visible {
+  outline: 2px solid #ffe2a4;
+  outline-offset: 2px;
+}
 .drop:active {
   transform: translateY(2px);
 }
@@ -205,15 +209,11 @@
   .controls {
     gap: 5px;
   }
-  .lanes button {
-    min-height: 44px;
-  }
   .drop {
     min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lanes button:active,
   .drop:active {
     transform: none;
   }
