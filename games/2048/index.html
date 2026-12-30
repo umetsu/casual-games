@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#183f36" />
     <title>2048 | Casual Games</title>
-    <link rel="stylesheet" href="./src/ui/style.css?v=shell1" />
+    <link rel="stylesheet" href="./src/ui/style.css?v=cross1" />
     <link rel="stylesheet" href="../shared/game-shell.css?v=1" />
   </head>
   <body>
@@ -22,6 +22,7 @@
             </div>
             <div class="sound-controls" aria-label="サウンド設定">
               <span>サウンド</span>
+              <button type="button" id="se-toggle" aria-pressed="true">効果音 ON</button>
               <button type="button" id="bgm-toggle" aria-pressed="true">BGM ON</button>
               <small id="sound-status" role="status" aria-live="polite"></small>
             </div>
@@ -40,22 +41,26 @@
           <div class="score"><span>ベスト</span><strong id="best">0</strong></div>
           <div class="score"><span>最大タイル</span><strong id="largest">0</strong></div>
         </section>
-        <div class="play-area">
-          <div id="board" class="board" role="group" aria-label="盤面" tabindex="0"></div>
-          <div id="overlay" class="overlay" hidden>
-            <p id="overlay-title" role="status"></p>
-            <strong id="final-score">0</strong>
-            <span id="overlay-message"></span>
-            <button id="keep-playing" type="button" hidden>続ける</button>
-            <button id="again" type="button">もう一度</button>
+        <div class="game-input">
+          <div class="play-area">
+            <div id="board" class="board" role="group" aria-label="盤面" tabindex="0"></div>
+            <div id="overlay" class="overlay" hidden>
+              <p id="overlay-title" role="status"></p>
+              <strong id="final-score">0</strong>
+              <span id="overlay-message"></span>
+              <button id="keep-playing" type="button" hidden>続ける</button>
+              <button id="again" type="button">もう一度</button>
+            </div>
           </div>
-        </div>
-        <p id="hint" class="hint">スワイプ、または矢印キーで動かす</p>
-        <div class="controls" role="group" aria-label="タイルを動かす">
-          <button data-direction="left" type="button" aria-label="左へ">←</button>
-          <button data-direction="up" type="button" aria-label="上へ">↑</button>
-          <button data-direction="down" type="button" aria-label="下へ">↓</button>
-          <button data-direction="right" type="button" aria-label="右へ">→</button>
+          <div class="direction-panel">
+            <p id="hint" class="hint">スワイプ、または矢印キーで動かす</p>
+            <div class="controls" role="group" aria-label="タイルを動かす">
+              <button data-direction="up" type="button" aria-label="上へ">↑</button>
+              <button data-direction="left" type="button" aria-label="左へ">←</button>
+              <button data-direction="right" type="button" aria-label="右へ">→</button>
+              <button data-direction="down" type="button" aria-label="下へ">↓</button>
+            </div>
+          </div>
         </div>
       </section>
       <details class="rules">
@@ -66,6 +71,6 @@
         <p>動かせる方向がなくなると終了です。</p>
       </details>
     </main>
-    <script type="module" src="./src/main.js?v=shell1"></script>
+    <script type="module" src="./src/main.js?v=cross1"></script>
   </body>
 </html>

@@ -62,7 +62,8 @@ try {
       page.locator('.cell').evaluateAll((cells) => cells.map((cell) => Number(cell.dataset.value)));
     const initial = await readBoard();
     assert.deepEqual(initial.slice(0, 4), [2, 2, 0, 0]);
-    await page.keyboard.press('ArrowUp');
+    if (mobile) await page.getByRole('button', { name: '上へ' }).tap();
+    else await page.keyboard.press('ArrowUp');
     const music = page.locator('[data-sound="focus"]');
     await page.waitForFunction(() => {
       return document.querySelector('[data-sound="focus"]').currentTime > 0;
@@ -72,6 +73,14 @@ try {
     assert.equal(await page.locator('#score').innerText(), '0');
     const controls = await page.locator('.controls').boundingBox();
     assert.ok(controls && controls.y + controls.height <= viewport.height);
+    const positions = {};
+    for (const direction of ['up', 'left', 'right', 'down']) {
+      positions[direction] = await page.locator(`[data-direction="${direction}"]`).boundingBox();
+    }
+    assert.equal(positions.up.x, positions.down.x);
+    assert.equal(positions.left.y, positions.right.y);
+    assert.ok(positions.left.x < positions.up.x && positions.up.x < positions.right.x);
+    assert.ok(positions.up.y < positions.left.y && positions.left.y < positions.down.y);
 
     const right = page.getByRole('button', { name: '右へ' });
     let session;
@@ -119,6 +128,10 @@ try {
     assert.equal(await page.locator('.motion-tile').count(), 0);
     assert.equal(await page.locator('#largest').innerText(), '4');
     assert.equal(await page.locator('#best').innerText(), '4');
+    await page.waitForFunction(() => {
+      return document.querySelector('[data-sound="merge"]').currentTime > 0;
+    });
+    assert.ok(await page.locator('[data-sound="slide"]').evaluate((el) => el.currentTime > 0));
     if (mobile) {
       const box = await right.boundingBox();
       const x = Math.round(box.x + box.width / 2);
@@ -139,11 +152,13 @@ try {
     if (mobile) await settings.tap();
     else await settings.click();
     await page.locator('#bgm-toggle').click();
+    await page.locator('#se-toggle').click();
     await page.waitForFunction(() => document.querySelector('[data-sound="focus"]').paused);
     await page.reload();
     await page.locator('.cell').first().waitFor();
     await page.locator('#settings > summary').click();
     assert.equal(await page.locator('#bgm-toggle').getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#se-toggle').getAttribute('aria-pressed'), 'false');
     await page.locator('#bgm-toggle').click();
     await page.waitForFunction(() => {
       return document.querySelector('[data-sound="focus"]').currentTime > 0;
@@ -156,6 +171,7 @@ try {
     await page.locator('[data-index="2"][data-value="4"]').waitFor();
     assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 4, 2]);
     assert.equal(await page.locator('#score').innerText(), '4');
+    assert.equal(await page.locator('[data-sound="merge"]').evaluate((el) => el.currentTime), 0);
     const restart = page.getByRole('button', { name: '最初から' });
     await page.locator('#settings > summary').click();
     if (mobile) await restart.tap();
@@ -172,6 +188,47 @@ try {
     await page.close();
     console.log('2048 browser passed at', viewport.width, 'px');
   }
+  const firstSwipe = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await firstSwipe.addInitScript(() => {
+    Math.random = () => 0;
+    window.blockedAutoplay = 0;
+    const native = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (this.dataset.sound === 'focus' && !navigator.userActivation.hasBeenActive) {
+        window.blockedAutoplay++;
+        return Promise.reject(new DOMException('Autoplay blocked', 'NotAllowedError'));
+      }
+      return native.apply(this, args);
+    };
+  });
+  await firstSwipe.goto(server.url + '/games/2048/');
+  await firstSwipe.waitForFunction(() => window.blockedAutoplay > 0);
+  const board = await firstSwipe.locator('#board').boundingBox();
+  const touch = await firstSwipe.context().newCDPSession(firstSwipe);
+  const y = board.y + board.height / 2;
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: board.x + board.width * 0.8, y }],
+  });
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: board.x + board.width * 0.2, y }],
+  });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await firstSwipe.waitForFunction(() => {
+    return document.querySelector('[data-sound="focus"]').currentTime > 0;
+  });
+  await firstSwipe.waitForFunction(() => document.querySelector('#score').textContent === '4');
+  await firstSwipe.waitForFunction(() => {
+    return document.querySelector('[data-sound="merge"]').currentTime > 0;
+  });
+  await touch.detach();
+  await firstSwipe.close();
+
   const reduced = await browser.newPage({
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',

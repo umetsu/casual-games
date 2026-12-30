@@ -39,7 +39,7 @@ function bindActivation(button, activate) {
   });
 }
 
-export function createView(root, actions) {
+export function createView(root, actions, sound = () => {}) {
   const board = root.querySelector('#board');
   const controls = [...root.querySelectorAll('[data-direction]')];
   const cells = Array.from({ length: SIZE * SIZE }, (_, index) => {
@@ -144,9 +144,11 @@ export function createView(root, actions) {
   function presentMove(view, transfers, done) {
     cancelPresentation();
     const token = presentation;
+    sound('slide');
     const reduceMotion = root.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion || typeof cells[0].animate !== 'function') {
       paint(view);
+      if (view.merged.length) sound('merge');
       done();
       return;
     }
@@ -184,6 +186,7 @@ export function createView(root, actions) {
       if (token !== presentation) return;
       removeMotion();
       paint(view);
+      if (view.merged.length) sound('merge');
       // Finish the merge/new-tile reaction before starting the next buffered gesture.
       reactionTimer = setTimeout(() => {
         if (token !== presentation) return;

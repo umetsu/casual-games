@@ -1,22 +1,30 @@
 import { bindSoundToggle } from '../../../shared/game-settings.js?v=1';
 
 const KEY = '2048-bgm-v1';
+const SE_KEY = '2048-se-v1';
 
 export function createSound(root) {
-  const music = root.createElement('audio');
-  music.src = new URL('../../assets/audio/focus-v1.wav', import.meta.url).href;
-  music.volume = 0.48;
-  music.loop = true;
-  music.preload = 'auto';
-  music.hidden = true;
-  music.dataset.sound = 'focus';
-  root.body.append(music);
+  function audio(name, volume, loop = false) {
+    const element = root.createElement('audio');
+    element.src = new URL(`../../assets/audio/${name}-v1.wav`, import.meta.url).href;
+    element.volume = volume;
+    element.loop = loop;
+    element.preload = 'auto';
+    element.hidden = true;
+    element.dataset.sound = name;
+    root.body.append(element);
+    return element;
+  }
+  const music = audio('focus', 0.7, true);
+  const effects = { slide: audio('slide', 0.38), merge: audio('merge', 0.62) };
   const toggle = root.querySelector('#bgm-toggle');
   const status = root.querySelector('#sound-status');
 
   let enabled = true;
+  let se = true;
   try {
     enabled = localStorage.getItem(KEY) !== 'false';
+    se = localStorage.getItem(SE_KEY) !== 'false';
   } catch {
     // Sound can work without storage.
   }
@@ -25,7 +33,7 @@ export function createSound(root) {
   let token = 0;
 
   function report(message) {
-    status.textContent = !enabled ? 'BGM オフ' : message;
+    if (status) status.textContent = !enabled ? 'BGM オフ' : message;
   }
 
   function start(gesture = false) {
@@ -67,14 +75,41 @@ export function createSound(root) {
       report('');
     }
   });
-  const unlock = () => start(true);
+  bindSoundToggle(root.querySelector('#se-toggle'), '効果音', se, (on) => {
+    se = on;
+    try {
+      localStorage.setItem(SE_KEY, String(se));
+    } catch {
+      // Preference still applies without storage.
+    }
+    if (!se) {
+      for (const effect of Object.values(effects)) effect.pause();
+    }
+  });
+  function play(kind) {
+    if (!se || root.hidden || !effects[kind]) return;
+    try {
+      const effect = effects[kind];
+      effect.currentTime = 0;
+      Promise.resolve(effect.play()).catch(() => {});
+    } catch {
+      // Device settings can prevent playback.
+    }
+  }
+  const unlock = () => {
+    // Touch sometimes grants activation only on pointerup, not pointerdown.
+    if (root.defaultView.navigator.userActivation?.hasBeenActive !== false) start(true);
+  };
   for (const event of ['pointerdown', 'pointerup', 'keydown', 'click']) {
     root.addEventListener(event, unlock, { capture: true });
   }
   root.addEventListener('visibilitychange', () => {
-    if (root.hidden) stop();
-    else start();
+    if (root.hidden) {
+      stop();
+      for (const effect of Object.values(effects)) effect.pause();
+    } else start();
   });
   report('BGM 準備中');
   start();
+  return { play };
 }

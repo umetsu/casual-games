@@ -99,6 +99,13 @@ try {
       else await summary.click();
       assert.equal(await settings.evaluate((el) => el.open), true);
       assert.equal(await page.locator('#reset, #restart').isVisible(), true);
+      const bgm = settings.locator('#bgm, #bgm-toggle');
+      assert.equal(await bgm.isVisible(), true);
+      assert.match(await bgm.getAttribute('aria-pressed'), /^(true|false)$/);
+      const music = page.locator('audio[loop]');
+      assert.equal(await music.count(), 1);
+      assert.ok(await music.getAttribute('src'));
+
       const panel = await settings.locator('.settings-panel').boundingBox();
       assert.ok(panel.x >= 0 && panel.x + panel.width <= viewport.width);
       await page.keyboard.press('Escape');
