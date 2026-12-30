@@ -188,6 +188,63 @@ try {
     await endPage.close();
     console.log('Block puzzle browser passed at', viewport.width, 'px');
   }
+
+  const edgePage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await edgePage.addInitScript(() => {
+    Math.random = () => 14.5 / 29;
+  });
+  await edgePage.goto(server.url + '/games/block-puzzle/');
+  await edgePage.locator('.cell').first().waitFor();
+  const cell = (index) => edgePage.locator(`[data-index="${index}"]`);
+  const slot = edgePage.locator('[data-slot="0"]');
+  const from = await slot.boundingBox();
+  const first = await cell(0).boundingBox();
+  const nextColumn = await cell(1).boundingBox();
+  const nextRow = await cell(8).boundingBox();
+  const stepX = nextColumn.x - first.x;
+  const stepY = nextRow.y - first.y;
+  const fingerAt = async (index) => {
+    const box = await cell(index).boundingBox();
+    return { x: box.x + (box.width + stepX) / 2, y: box.y + box.height + stepY + 24 };
+  };
+  const touch = await edgePage.context().newCDPSession(edgePage);
+  const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const ghost = edgePage.locator('.drag-ghost');
+  assert.equal(await slot.locator('.tile').count(), 3);
+  assert.equal(await edgePage.locator('#drag-hint').isVisible(), true);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  await ghost.waitFor({ state: 'visible' });
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [await fingerAt(63)],
+  });
+  assert.equal(await edgePage.locator('.preview-valid, .preview-invalid').count(), 0);
+  assert.equal(await ghost.isVisible(), true, 'piece must remain visible with an empty footprint');
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await edgePage.locator('#score').innerText(), '0');
+  assert.equal(await edgePage.locator('#hand button:enabled').count(), 3);
+  assert.equal(await ghost.count(), 0);
+
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [await fingerAt(54)],
+  });
+  await ghost.waitFor({ state: 'hidden' });
+  assert.equal(await edgePage.locator('.preview-valid').count(), 3);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await edgePage.locator('#score').innerText(), '3');
+  assert.equal(await edgePage.locator('#hand button:enabled').count(), 2);
+  for (const index of [55, 62, 63]) {
+    assert.equal(await cell(index).evaluate((el) => el.classList.contains('filled')), true);
+  }
+  assert.equal(await edgePage.locator('#drag-hint').isHidden(), true);
+  await touch.detach();
+  await edgePage.close();
 } finally {
   await browser?.close();
   await server.close();

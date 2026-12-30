@@ -60,6 +60,7 @@ export function createView(root, actions) {
       cell.classList.add(valid ? 'preview-valid' : 'preview-invalid');
       if (valid) cell.dataset.color = color;
     }
+    return footprint.length > 0;
   }
 
   function originAt(x, y) {
@@ -149,9 +150,8 @@ export function createView(root, actions) {
       if (!drag.moved) return;
       button.classList.add('dragging');
       const origin = dragOrigin(event);
-      ghost.snap(origin !== null);
       if (origin === null) clearPreview();
-      else showPreview(origin);
+      ghost.snap(origin !== null && showPreview(origin));
     });
     const endDrag = (event, place) => {
       if (drag?.pointer !== event.pointerId || drag.slot !== slot) return;
