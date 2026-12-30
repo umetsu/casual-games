@@ -1,2 +1,33 @@
-# casual-games
-Casual browser games monorepo — production and development previews on GitHub Pages.
+# Casual Games
+
+ブラウザで遊べるカジュアルゲームのモノレポです。サーバーやネイティブのゲームエンジンは不要です。
+
+## ゲーム
+
+- [マンカラ](games/mancala/) — カラハ方式、CPU 対戦・対面2人対戦。
+
+## 開発
+
+```sh
+npm ci
+npm test
+npx playwright install chromium
+npm run test:browser
+npm run dev
+```
+
+`http://localhost:8000/` を開くとゲーム一覧へアクセスできます。
+ブラウザ自動テストはゲーム開始、合法手、追加手番、CPU 対戦、対戦終了、リセット、モバイルレイアウトを確認します。
+
+## Git / GitHub Pages
+
+- `develop`: 開発用。自由に通常の push / merge が可能。
+- `main`: 本番用。ローカルのテストとブラウザ動作確認を完了したものだけ通常の merge / push で反映。
+- rebase、squash、force push 等による履歴改変は行わない。
+- 公開: `https://umetsu.github.io/casual-games/`（本番）と `https://umetsu.github.io/casual-games/preview/`（開発）。
+- Pages はリポジトリにつき1サイトなので GitHub Actions で別ブランチを別パスに配置します。本番パスには main の内容しか配置しません。開発版も公開 URL のため、秘密情報は含めないでください。
+- 初回のみ Settings → Pages → Source: GitHub Actions を選択し、main と develop を作成後、Game checks の成功を待ちます。
+
+## ゲーム追加
+
+`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは `tests/` に追加してください。
