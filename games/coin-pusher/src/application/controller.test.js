@@ -27,8 +27,8 @@ test('frame scheduling, real payout events, best and sound can be driven by dete
   });
   controller.start();
   assert.equal(view.hand, 32);
-  controller.select(-28);
-  assert.equal(view.angle, -28);
+  controller.select(-18);
+  assert.equal(view.angle, -18);
   assert.equal(controller.drop(0), true);
   assert.equal(view.hand, 31);
   assert.equal(draws, 1);
