@@ -13,7 +13,7 @@ test('a new game starts with two tiles and zero score', () => {
   assert.equal(planMove(game, 'up'), null);
 });
 
-test('one valid move spends no existing tile mass and spawns exactly one new tile', () => {
+test('a valid move spawns exactly one tile and keeps old tile mass', () => {
   const game = newGame([0, 0], [0, 0]);
   const move = planMove(game, 'left');
   const result = completeMove(game, move, [0, 0]);
@@ -65,10 +65,8 @@ test('simulated moves conserve tile value and maintain powers of two', () => {
     const nextTotal = result.game.board.reduce((sum, tile) => sum + tile, 0);
     assert.equal(nextTotal, total + 2);
     assert.equal(result.game.score, game.score + plan.points);
-    const allPowersOfTwo = result.game.board.every(
-      (tile) => tile === 0 || Number.isInteger(Math.log2(tile)),
-    );
-    assert.ok(allPowersOfTwo);
+    const isTile = (tile) => tile === 0 || Number.isInteger(Math.log2(tile));
+    assert.ok(result.game.board.every(isTile));
     game = result.game;
     moves++;
   }
