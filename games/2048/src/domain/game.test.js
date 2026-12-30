@@ -56,13 +56,15 @@ test('simulated moves conserve tile value and maintain powers of two', () => {
   let moves = 0;
   for (let i = 0; i < 200 && !game.finished; i++) {
     if (game.celebrating) game = continueGame(game);
-    const direction = DIRECTIONS.find((candidate) => planMove(game, candidate));
+    const canMove = (direction) => Boolean(planMove(game, direction));
+    const direction = DIRECTIONS.find(canMove);
     if (!direction) break;
-    const total = game.board.reduce((sum, tile) => sum + tile, 0);
+    const sumTiles = (board) => board.reduce((sum, tile) => sum + tile, 0);
+    const total = sumTiles(game.board);
     const plan = planMove(game, direction);
     const sample = (i + 1) * 0.23;
     const result = completeMove(game, plan, [sample % 1, 0.2]);
-    const nextTotal = result.game.board.reduce((sum, tile) => sum + tile, 0);
+    const nextTotal = sumTiles(result.game.board);
     assert.equal(nextTotal, total + 2);
     assert.equal(result.game.score, game.score + plan.points);
     const isTile = (tile) => tile === 0 || Number.isInteger(Math.log2(tile));
@@ -71,5 +73,5 @@ test('simulated moves conserve tile value and maintain powers of two', () => {
     moves++;
   }
   assert.ok(moves > 5);
-  assert.equal(emptyBoard().every((value) => value === 0), true);
+  assert.deepEqual(emptyBoard(), Array(16).fill(0));
 });
