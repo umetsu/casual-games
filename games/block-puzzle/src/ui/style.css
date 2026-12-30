@@ -162,7 +162,11 @@
   gap: 2px;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   width: calc(var(--columns) * var(--mini-size));
-  --mini-size: clamp(15px, 5vw, 24px);
+  --mini-height: 84px;
+  --mini-size: min(
+    clamp(15px, 5vw, 24px),
+    calc((var(--mini-height) - (var(--rows, 1) - 1) * 2px) / var(--rows, 1))
+  );
   pointer-events: none;
 }
 .drag-ghost {
@@ -264,6 +268,9 @@
   .hand > button {
     min-height: 84px;
   }
+  .piece {
+    --mini-height: 60px;
+  }
 }
 .board[data-clear-tier='2'] {
   --clear-color: #9dffe3;
@@ -364,5 +371,8 @@
 @media (min-width: 601px) and (max-height: 850px) {
   .hand > button {
     min-height: 94px;
+  }
+  .piece {
+    --mini-height: 70px;
   }
 }

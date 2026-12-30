@@ -183,6 +183,7 @@ export function createView(root, actions) {
     shape.dataset.rows = piece.rows;
     shape.dataset.columns = piece.columns;
     shape.style.setProperty('--columns', piece.columns);
+    shape.style.setProperty('--rows', piece.rows);
     shape.setAttribute('aria-hidden', 'true');
     for (let row = 0; row < piece.rows; row++) {
       for (let column = 0; column < piece.columns; column++) {

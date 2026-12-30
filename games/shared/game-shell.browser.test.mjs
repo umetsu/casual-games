@@ -49,6 +49,12 @@ try {
       ['2048', '.controls'],
     ]) {
       const page = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
+      if (slug === 'block-puzzle') {
+        // The tallest 5-cell shape must fit, not just a randomly small initial hand.
+        await page.addInitScript(() => {
+          Math.random = () => 8.5 / 29;
+        });
+      }
       await page.goto(server.url + '/games/' + slug + '/');
       const bar = page.locator('.topbar');
       const title = page.locator('.intro h1');
@@ -69,8 +75,15 @@ try {
       if (!headerBaseline) headerBaseline = values;
       else assert.deepEqual(values, headerBaseline);
       assert.equal(await page.locator('#reset, #restart').isHidden(), true);
+      if (slug === 'block-puzzle') {
+        await page.locator('.piece[data-rows="5"]').first().waitFor();
+        assert.equal(await page.locator('#hand .piece[data-rows="5"]').count(), 3);
+      }
       const playArea = await page.locator(playControl).boundingBox();
-      assert.ok(playArea.y + playArea.height <= viewport.height, slug + ' play control fits');
+      assert.ok(
+        playArea.y + playArea.height <= viewport.height,
+        `${slug} play control fits at ${viewport.width}×${viewport.height}`,
+      );
       if (mobile) await summary.tap();
       else await summary.click();
       assert.equal(await settings.evaluate((el) => el.open), true);
