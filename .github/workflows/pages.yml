@@ -1,7 +1,7 @@
 name: Deploy Pages
 on:
   workflow_run:
-    workflows: ["Game checks"]
+    workflows: ['Game checks']
     types: [completed]
     branches: [main, develop]
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
         working-directory: production
         run: |
           npm ci
-          npm test
+          npm run check
           npx playwright install --with-deps chromium
           npm run test:browser
       - name: Assemble independently sourced production and preview
@@ -48,6 +48,7 @@ jobs:
           cp -r production/games site/
           cp development/index.html site/preview/
           cp -r development/games site/preview/
+          find site -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.benchmark.mjs' \) -delete
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -1,23 +1,94 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#183f36"><title>マンカラ | Casual Games</title><link rel="stylesheet" href="./style.css?v=compact1"><script type="module" src="./game.js?v=compact1"></script></head>
-<body><main class="shell">
-<header class="topbar"><a class="back" href="../../">← ゲーム一覧</a><div class="brand">CASUAL GAMES <span> / 01</span></div>
-<details id="settings" class="settings"><summary><span aria-hidden="true">⚙</span> 設定</summary>
-<section class="settings-panel" aria-label="ゲーム設定">
-<div class="settings-heading"><strong>ゲーム設定</strong><button type="button" id="close-settings" aria-label="設定を閉じる">×</button></div>
-<div class="mode">
-<label for="mode">対戦モード</label><select id="mode"><option value="cpu">ひとりで・CPU</option><option value="local">ふたりで・対面</option></select>
-<label for="difficulty" id="difficulty-label">CPUの強さ</label><select id="difficulty" aria-describedby="difficulty-help"><option value="easy">やさしい</option><option value="normal" selected>ふつう</option><option value="hard">むずかしい</option></select><small id="difficulty-help">3手先まで読む</small>
-<label for="speed">石をまく速さ</label><select id="speed"><option value="slow">ゆっくり</option><option value="normal">ふつう</option><option value="fast">はやい</option></select>
-</div>
-<div class="sound-controls" aria-label="サウンド設定"><span>サウンド</span><button type="button" id="sfx" aria-pressed="true">効果音 ON</button><button type="button" id="bgm" aria-pressed="true">BGM ON</button><small id="sound-status" role="status" aria-live="polite"></small></div>
-<button id="reset" class="secondary">新しいゲーム</button>
-</section></details></header>
-<section class="intro"><h1>マンカラ</h1><p>石をまいて、集めて、勝利をつかもう。</p></section>
-<section class="game-card" aria-label="マンカラの盤面">
-<div class="score-row"><div class="score"><span id="name2">CPU</span><strong id="score2">0</strong></div><div class="turn" id="turn" role="status" aria-live="polite">あなたの番</div><div class="score"><span id="name1">あなた</span><strong id="score1">0</strong></div></div>
-<div class="board-wrap"><div class="row-label" id="top-label">CPU 側 <span>←</span></div><div class="board" id="board" aria-label="盤面"></div><div class="row-label bottom" id="bottom-label">あなた 側 <span>→</span></div></div>
-<div class="move-progress" id="progress" hidden><span id="progress-text"></span><progress id="progress-bar" max="1" value="0"></progress></div><p id="event" class="event" aria-live="polite">手前のくぼみを選んで、石を反時計回りにまきましょう。</p>
-<div id="finish" class="finish" hidden><strong id="result"></strong><button id="again">もう一度遊ぶ</button></div>
-</section>
-<details class="rules"><summary>遊び方 <span>カラハ（Kalah）ルール</span></summary><ol><li>自分側の石が入っているくぼみを選ぶと、石を1個ずつ反時計回りにまきます。相手の貯蔵庫は飛ばします。</li><li>最後の石が自分の貯蔵庫に入れば、もう一度。</li><li>最後の石が自分側の空のくぼみに入り、向かい側に石があれば、両方の石を自分の貯蔵庫へ。</li><li>どちらか一方のくぼみが空になれば終了。残った石をそれぞれの貯蔵庫へ集め、多い方が勝ちです。</li></ol></details>
-</main></body></html>
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#183f36" />
+    <title>マンカラ | Casual Games</title>
+    <link rel="stylesheet" href="./style.css?v=oxc1" />
+    <script type="module" src="./game.js?v=oxc1"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="back" href="../../">← ゲーム一覧</a>
+        <div class="brand">CASUAL GAMES <span> / 01</span></div>
+        <details id="settings" class="settings">
+          <summary><span aria-hidden="true">⚙</span> 設定</summary>
+          <section class="settings-panel" aria-label="ゲーム設定">
+            <div class="settings-heading">
+              <strong>ゲーム設定</strong
+              ><button type="button" id="close-settings" aria-label="設定を閉じる">×</button>
+            </div>
+            <div class="mode">
+              <label for="mode">対戦モード</label
+              ><select id="mode">
+                <option value="cpu">ひとりで・CPU</option>
+                <option value="local">ふたりで・対面</option>
+              </select>
+              <label for="difficulty" id="difficulty-label">CPUの強さ</label
+              ><select id="difficulty" aria-describedby="difficulty-help">
+                <option value="easy">やさしい</option>
+                <option value="normal" selected>ふつう</option>
+                <option value="hard">むずかしい</option></select
+              ><small id="difficulty-help">3手先まで読む</small>
+              <label for="speed">石をまく速さ</label
+              ><select id="speed">
+                <option value="slow">ゆっくり</option>
+                <option value="normal">ふつう</option>
+                <option value="fast">はやい</option>
+              </select>
+            </div>
+            <div class="sound-controls" aria-label="サウンド設定">
+              <span>サウンド</span
+              ><button type="button" id="sfx" aria-pressed="true">効果音 ON</button
+              ><button type="button" id="bgm" aria-pressed="true">BGM ON</button
+              ><small id="sound-status" role="status" aria-live="polite"></small>
+            </div>
+            <button id="reset" class="secondary">新しいゲーム</button>
+          </section>
+        </details>
+      </header>
+      <section class="intro">
+        <h1>マンカラ</h1>
+        <p>石をまいて、集めて、勝利をつかもう。</p>
+      </section>
+      <section class="game-card" aria-label="マンカラの盤面">
+        <div class="score-row">
+          <div class="score"><span id="name2">CPU</span><strong id="score2">0</strong></div>
+          <div class="turn" id="turn" role="status" aria-live="polite">あなたの番</div>
+          <div class="score"><span id="name1">あなた</span><strong id="score1">0</strong></div>
+        </div>
+        <div class="board-wrap">
+          <div class="row-label" id="top-label">CPU 側 <span>←</span></div>
+          <div class="board" id="board" aria-label="盤面"></div>
+          <div class="row-label bottom" id="bottom-label">あなた 側 <span>→</span></div>
+        </div>
+        <div class="move-progress" id="progress" hidden>
+          <span id="progress-text"></span><progress id="progress-bar" max="1" value="0"></progress>
+        </div>
+        <p id="event" class="event" aria-live="polite">
+          手前のくぼみを選んで、石を反時計回りにまきましょう。
+        </p>
+        <div id="finish" class="finish" hidden>
+          <strong id="result"></strong><button id="again">もう一度遊ぶ</button>
+        </div>
+      </section>
+      <details class="rules">
+        <summary>遊び方 <span>カラハ（Kalah）ルール</span></summary>
+        <ol>
+          <li>
+            自分側の石が入っているくぼみを選ぶと、石を1個ずつ反時計回りにまきます。相手の貯蔵庫は飛ばします。
+          </li>
+          <li>最後の石が自分の貯蔵庫に入れば、もう一度。</li>
+          <li>
+            最後の石が自分側の空のくぼみに入り、向かい側に石があれば、両方の石を自分の貯蔵庫へ。
+          </li>
+          <li>
+            どちらか一方のくぼみが空になれば終了。残った石をそれぞれの貯蔵庫へ集め、多い方が勝ちです。
+          </li>
+        </ol>
+      </details>
+    </main>
+  </body>
+</html>

@@ -10,7 +10,7 @@
 
 ```sh
 npm ci
-npm test
+npm run check
 npx playwright install chromium
 npm run test:browser
 npm run dev
@@ -34,4 +34,14 @@ CPUの難易度差は `npm run benchmark:cpu` で比較できます。24種類�
 
 ## ゲーム追加
 
-`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは `tests/` に追加してください。
+`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは対象ファイルと同じディレクトリに置いてください（例: `rules.js` と `rules.test.js`、`game.js` と `game.browser.test.mjs`）。
+
+## コード品質
+
+- `npm run lint`: Oxlint（JavaScriptの静的解析）
+- `npm run format`: Oxfmt（JavaScript、HTML、CSS、JSON、Markdown、YAMLの整形）
+- `npm run format:check`: 整形済みか確認
+- `npm run check`: lint、format check、ユニットテストをまとめて実行
+- `npm run test:browser`: コロケーションされたブラウザE2Eテストを実行
+
+すべてのゲームのテストはNodeのglobで自動発見し、GitHub ActionsのCIでもこれらを実行します。
