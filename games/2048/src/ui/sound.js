@@ -15,7 +15,7 @@ export function createSound(root) {
     root.body.append(element);
     return element;
   }
-  const music = audio('focus', 0.7, true);
+  const music = audio('focus', 0.48, true);
   const effects = { slide: audio('slide', 0.38), merge: audio('merge', 0.62) };
   const toggle = root.querySelector('#bgm-toggle');
   const status = root.querySelector('#sound-status');

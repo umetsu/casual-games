@@ -39,20 +39,35 @@
         font-size: 1rem;
         margin-top: 40px;
       }
+      .game-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
       .preview {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        align-items: center;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
         gap: 14px;
         background: #183c32;
         border-radius: 24px;
         color: white;
-        padding: 24px;
+        padding: 18px;
         text-decoration: none;
         box-shadow: 0 10px 30px #294a3020;
       }
-      .preview + .preview {
-        margin-top: 14px;
+      @media (min-width: 481px) and (max-width: 699px) {
+        .preview {
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: auto;
+          align-items: center;
+          padding: 24px;
+        }
+      }
+      @media (min-width: 700px) {
+        .game-grid {
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
       }
       .block-preview {
         background: #324b4b;
@@ -66,6 +81,10 @@
       }
       .preview-copy {
         min-width: 0;
+      }
+      .preview-copy p {
+        min-height: 2.8em;
+        line-height: 1.4;
       }
       .mancala-art {
         display: grid;
@@ -137,7 +156,8 @@
         outline: 3px solid #c48f4d;
       }
       .preview h3 {
-        font-size: 2rem;
+        font-size: clamp(1.55rem, 4.5vw, 2rem);
+        line-height: 1.2;
         margin: 6px 0;
       }
       .preview p {
@@ -200,14 +220,6 @@
         h2 {
           margin-top: 22px;
         }
-        .preview {
-          grid-template-columns: 1fr;
-          padding: 18px;
-        }
-        .preview-copy p {
-          min-height: 2.8em;
-          line-height: 1.4;
-        }
       }
     </style>
   </head>
@@ -217,132 +229,134 @@
       <h1>ちょっと、ひと遊び。</h1>
       <p>ブラウザで楽しめる、シンプルなゲームを集めました。</p>
       <h2>ゲーム一覧 <small>03</small></h2>
-      <a class="preview" href="./games/mancala/">
-        <div class="preview-copy">
-          <div class="tag">TABLETOP / 01</div>
-          <h3>マンカラ</h3>
-          <p>石を集める、静かな頭脳戦。</p>
-          <span class="play">遊ぶ →</span>
-        </div>
-        <div class="preview-art mancala-art" aria-hidden="true">
-          <div class="mini">
-            <div class="dot cup"></div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot cup" style="grid-column: 8"></div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
-            <div class="dot">••</div>
+      <div class="game-grid">
+        <a class="preview" href="./games/mancala/">
+          <div class="preview-copy">
+            <div class="tag">TABLETOP / 01</div>
+            <h3>マンカラ</h3>
+            <p>石を集める、静かな頭脳戦。</p>
+            <span class="play">遊ぶ →</span>
           </div>
-        </div>
-      </a>
-      <a class="preview block-preview" href="./games/block-puzzle/">
-        <div class="preview-copy">
-          <div class="tag">PUZZLE / 02</div>
-          <h3>ブロックパズル</h3>
-          <p>ブロックを組み合わせて、一列ずつ消そう。</p>
-          <span class="play">遊ぶ →</span>
-        </div>
-        <div class="preview-art block-mini" aria-hidden="true">
-          <span class="mint"></span>
-          <span class="mint"></span>
-          <span class="amber"></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span class="mint"></span>
-          <span class="mint"></span>
-          <span class="amber"></span>
-          <span></span>
-          <span class="blue"></span>
-          <span class="blue"></span>
-          <span class="blue"></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span class="amber"></span>
-          <span></span>
-          <span class="blue"></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span class="amber"></span>
-          <span></span>
-          <span class="blue"></span>
-          <span class="blue"></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span class="rose"></span>
-          <span class="rose"></span>
-          <span class="rose"></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span class="rose"></span>
-          <span></span>
-          <span></span>
-          <span class="amber"></span>
-          <span class="amber"></span>
-          <span class="amber"></span>
-          <span></span>
-          <span></span>
-          <span class="rose"></span>
-          <span></span>
-          <span></span>
-          <span class="amber"></span>
-          <span class="amber"></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-      </a>
-      <a class="preview number-preview" href="./games/2048/">
-        <div class="preview-copy">
-          <div class="tag">PUZZLE / 03</div>
-          <h3>2048</h3>
-          <p>同じ数字を重ねて、2048を目指そう。</p>
-          <span class="play">遊ぶ →</span>
-        </div>
-        <div class="preview-art number-mini" aria-hidden="true">
-          <span class="two">2</span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span class="four">4</span>
-          <span class="two">2</span>
-          <span></span>
-          <span></span>
-          <span class="eight">8</span>
-          <span class="four">4</span>
-          <span class="two">2</span>
-          <span></span>
-          <span class="large">128</span>
-          <span class="sixteen">16</span>
-          <span class="eight">8</span>
-          <span class="four">4</span>
-        </div>
-      </a>
+          <div class="preview-art mancala-art" aria-hidden="true">
+            <div class="mini">
+              <div class="dot cup"></div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot cup" style="grid-column: 8"></div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+              <div class="dot">••</div>
+            </div>
+          </div>
+        </a>
+        <a class="preview block-preview" href="./games/block-puzzle/">
+          <div class="preview-copy">
+            <div class="tag">PUZZLE / 02</div>
+            <h3>ブロックパズル</h3>
+            <p>ブロックを組み合わせて、一列ずつ消そう。</p>
+            <span class="play">遊ぶ →</span>
+          </div>
+          <div class="preview-art block-mini" aria-hidden="true">
+            <span class="mint"></span>
+            <span class="mint"></span>
+            <span class="amber"></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span class="mint"></span>
+            <span class="mint"></span>
+            <span class="amber"></span>
+            <span></span>
+            <span class="blue"></span>
+            <span class="blue"></span>
+            <span class="blue"></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span class="amber"></span>
+            <span></span>
+            <span class="blue"></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span class="amber"></span>
+            <span></span>
+            <span class="blue"></span>
+            <span class="blue"></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span class="rose"></span>
+            <span class="rose"></span>
+            <span class="rose"></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span class="rose"></span>
+            <span></span>
+            <span></span>
+            <span class="amber"></span>
+            <span class="amber"></span>
+            <span class="amber"></span>
+            <span></span>
+            <span></span>
+            <span class="rose"></span>
+            <span></span>
+            <span></span>
+            <span class="amber"></span>
+            <span class="amber"></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </a>
+        <a class="preview number-preview" href="./games/2048/">
+          <div class="preview-copy">
+            <div class="tag">PUZZLE / 03</div>
+            <h3>2048</h3>
+            <p>同じ数字を重ねて、2048を目指そう。</p>
+            <span class="play">遊ぶ →</span>
+          </div>
+          <div class="preview-art number-mini" aria-hidden="true">
+            <span class="two">2</span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span class="four">4</span>
+            <span class="two">2</span>
+            <span></span>
+            <span></span>
+            <span class="eight">8</span>
+            <span class="four">4</span>
+            <span class="two">2</span>
+            <span></span>
+            <span class="large">128</span>
+            <span class="sixteen">16</span>
+            <span class="eight">8</span>
+            <span class="four">4</span>
+          </div>
+        </a>
+      </div>
     </main>
     <script>
       if (location.pathname.split('/').includes('preview')) {

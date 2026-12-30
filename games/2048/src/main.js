@@ -1,7 +1,7 @@
 import { bindGameSettings } from '../../shared/game-settings.js?v=1';
 import { createController } from './application/controller.js?v=2';
 import { createView } from './ui/game-view.js?v=cross1';
-import { createSound } from './ui/sound.js?v=cross1';
+import { createSound } from './ui/sound.js?v=cross2';
 
 const BEST_KEY = '2048-best-v1';
 

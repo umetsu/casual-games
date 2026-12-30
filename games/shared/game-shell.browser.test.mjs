@@ -13,6 +13,7 @@ try {
   for (const viewport of [
     { width: 360, height: 640 },
     { width: 390, height: 844 },
+    { width: 768, height: 1024 },
     { width: 1200, height: 800 },
   ]) {
     let headerBaseline;
@@ -32,6 +33,19 @@ try {
     );
     const cards = await portal.locator('a.preview').all();
     assert.ok(cards.length >= 3);
+    const columns = await portal.locator('.game-grid').evaluate((el) => {
+      return getComputedStyle(el).gridTemplateColumns.split(' ').length;
+    });
+    assert.equal(columns, viewport.width < 700 ? 1 : viewport.width < 1000 ? 2 : 3);
+    const cardBoxes = await Promise.all(cards.map((card) => card.boundingBox()));
+    for (let i = 1; i < Math.min(columns, cardBoxes.length); i++) {
+      assert.equal(cardBoxes[i].y, cardBoxes[0].y);
+      assert.ok(cardBoxes[i].x > cardBoxes[i - 1].x);
+    }
+    if (cardBoxes.length > columns) {
+      assert.ok(cardBoxes[columns].y >= cardBoxes[0].y + cardBoxes[0].height);
+      assert.equal(cardBoxes[columns].x, cardBoxes[0].x);
+    }
     let artSize;
     for (const card of cards) {
       const copy = await card.locator('.preview-copy').boundingBox();
@@ -40,7 +54,7 @@ try {
       assert.ok(Math.abs(art.width - art.height) < 1);
       if (!artSize) artSize = [art.width, art.height];
       else assert.deepEqual([art.width, art.height], artSize);
-      if (viewport.width <= 480) assert.ok(copy.y + copy.height <= art.y);
+      if (viewport.width <= 480 || viewport.width >= 700) assert.ok(copy.y + copy.height <= art.y);
       else assert.ok(copy.x + copy.width <= art.x);
       assert.equal(await card.locator('h3').count(), 1);
       assert.equal(await card.locator('.play').innerText(), '遊ぶ →');
