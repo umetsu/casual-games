@@ -11,13 +11,23 @@ try{
   const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);await page.getByRole('link',{name:/マンカラ/}).click();
   await page.locator('#mode').selectOption('local');await page.locator('[data-pit="2"]').click();
+  assert.equal(await page.locator('.board.animating').count(),1);
+  assert.equal(await page.locator('[data-pit="2"] .count').innerText(),'0');
+  assert.match(await page.locator('#progress-text').innerText(),/4 \/ 4/);
+  assert.equal(await page.locator('button.pit:enabled').count(),0);
+  await page.waitForFunction(()=>document.querySelector('[data-pit="3"]').classList.contains('active-stone'));
+  assert.equal(await page.locator('[data-pit="3"] .count').innerText(),'5');
+  await page.locator('#speed').selectOption('fast');
+  await page.waitForFunction(()=>!document.querySelector('.board').classList.contains('animating'));
   assert.equal(await page.locator('#score1').innerText(),'1');assert.match(await page.locator('#turn').innerText(),/プレイヤー1/);
   for(let i=0;i<300 && await page.locator('#finish').isHidden();i++){
-   const choices=page.locator('button.pit:enabled');assert.ok(await choices.count());await choices.first().click();
+   const choices=page.locator('button.pit:enabled');assert.ok(await choices.count());await choices.first().click();await page.waitForFunction(()=>!document.querySelector(".board").classList.contains("animating"));
   }
   assert.equal(await page.locator('#finish').isVisible(),true);
   assert.equal(Number(await page.locator('#score1').innerText())+Number(await page.locator('#score2').innerText()),48);
   await page.locator('#again').click();assert.equal(await page.locator('#score1').innerText(),'0');
+  await page.locator('[data-pit="0"]').click();await page.locator('#reset').click();
+  await page.waitForTimeout(500);assert.equal(await page.locator('[data-pit="0"] .count').innerText(),'4');assert.equal(await page.locator('.board.animating').count(),0);
   await page.locator('#mode').selectOption('cpu');await page.locator('[data-pit="0"]').click();
   await page.waitForFunction(()=>document.getElementById('turn').textContent==='あなたの番' || !document.getElementById('finish').hidden);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);assert.deepEqual(errors,[]);

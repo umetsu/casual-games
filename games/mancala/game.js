@@ -1,7 +1,9 @@
-import {initial,legal,move,cpuMove,store} from './rules.js';
+import {initial,legal,traceMove,cpuMove} from './rules.js';
 const $ = id=>document.getElementById(id);
-let state=initial(), mode='cpu', timer=null;
-const elements=new Map();
+let state=initial(), mode='cpu', timer=null, generation=0, frame=null;
+const elements=new Map(), speeds={slow:420,normal:260,fast:90};
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const pace=()=>speeds[$('speed').value]||speeds.slow;
 function names(){return mode==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];}
 function cell(i,col,row,isStore=false){
  const el=document.createElement(isStore?'div':'button');
@@ -16,33 +18,54 @@ function cell(i,col,row,isStore=false){
 }
 cell(13,1,1,true); for(let i=12;i>=7;i--)cell(i,14-i,1); for(let i=0;i<6;i++)cell(i,i+2,2);cell(6,8,1,true);
 function render(){
- const n=names(), allowed=legal(state), waiting=mode==='cpu'&&state.turn===1&&!state.over;
+ const n=names(), allowed=legal(state), waiting=mode==='cpu'&&state.turn===1&&!state.over, board=frame?.board||state.board;
  $('name1').textContent=n[0];$('name2').textContent=n[1];
  $('top-label').textContent=n[1]+' 側 ←';$('bottom-label').textContent=n[0]+' 側 →';
- $('score1').textContent=state.board[6];$('score2').textContent=state.board[13];
- $('turn').textContent=state.over?'対戦終了':waiting?'CPUが考えています…':n[state.turn]+'の番';
+ $('score1').textContent=board[6];$('score2').textContent=board[13];
+ $('turn').textContent=frame?n[state.turn]+'が石をまいています':state.over?'対戦終了':waiting?'CPUが考えています…':n[state.turn]+'の番';
+ $('board').classList.toggle('animating',!!frame);
  for(const [i,{el,count,stones,isStore}] of elements){
-   const owner=i<7?0:1, num=state.board[i];
+   const owner=i<7?0:1, num=board[i];
    count.textContent=num;el.setAttribute('aria-label',n[owner]+' '+(isStore?'貯蔵庫':'くぼみ '+(i-owner*7+1))+'：'+num+'個');
-   if(!isStore)el.disabled=waiting||!allowed.includes(i);
-   el.classList.toggle('last',state.last?.end===i);
-   const dots=Array.from({length:Math.min(num,12)},()=>{const dot=document.createElement('i');dot.className='stone';return dot;});
-   stones.replaceChildren(...dots);
+   if(!isStore)el.disabled=!!frame||waiting||!allowed.includes(i);
+   el.classList.toggle('last',!frame&&state.last?.end===i);
+   el.classList.toggle('source',frame?.source===i);
+   el.classList.toggle('active-stone',Boolean(frame&&(frame.target===i||frame.from?.includes(i))));
+   if(stones.childElementCount!==Math.min(num,12)){
+     const dots=Array.from({length:Math.min(num,12)},()=>{const dot=document.createElement('i');dot.className='stone';return dot;});
+     stones.replaceChildren(...dots);
+   }
  }
- const last=state.last;
- $('event').textContent=!last?'手前のくぼみを選んで、石を反時計回りにまきましょう。':
-   state.over?'全ての石を貯蔵庫に集めました。':last.captured?n[last.player]+'が '+last.captured+' 個の石を獲得！':last.extra?n[last.player]+'はもう一度！':'石をまきました。';
- $('finish').hidden=!state.over;
+ $('progress').hidden=!frame;
+ if(frame){
+   $('progress-bar').max=frame.total;
+   $('progress-bar').value=frame.total-frame.remaining;
+   $('progress-text').textContent='手元の石：残り '+frame.remaining+' / '+frame.total+' 個';
+   // Progress is visual rather than announcing each stone to screen readers.
+   $('event').textContent=frame.kind==='pickup'?'石を全部取り出しました。':frame.kind==='capture'?'向かいの石と合わせて '+frame.captured+' 個を獲得！':frame.kind==='sweep'?'残った石をそれぞれの貯蔵庫へ。':'光っているくぼみに石を1個置きました。';
+ } else {
+   const last=state.last;
+   $('event').textContent=!last?'手前のくぼみを選んで、石を反時計回りにまきましょう。':
+     state.over?'全ての石を貯蔵庫に集めました。':last.captured?n[last.player]+'が '+last.captured+' 個の石を獲得！':last.extra?n[last.player]+'はもう一度！':n[last.player]+'が石をまきました。';
+ }
+ $('finish').hidden=!state.over||!!frame;
  if(state.over)$('result').textContent=state.winner===-1?'引き分け！':n[state.winner]+'の勝ち！';
 }
-function play(i,computer=false){
- if(state.over||(!computer&&mode==='cpu'&&state.turn===1)||!legal(state).includes(i))return;
- state=move(state,i);render();schedule();
+async function play(i,computer=false){
+ if(frame||state.over||(!computer&&mode==='cpu'&&state.turn===1)||!legal(state).includes(i))return;
+ const run=++generation, total=state.board[i], {steps,result}=traceMove(state,i);
+ for(const step of steps){
+   if(run!==generation)return;
+   frame={...step,source:i,total};render();
+   await delay(step.kind==='sow'?pace():Math.max(350,pace()*1.5));
+ }
+ if(run!==generation)return;
+ frame=null;state=result;render();schedule();
 }
 function schedule(){
  clearTimeout(timer);
- if(mode==='cpu'&&!state.over&&state.turn===1)timer=setTimeout(()=>play(cpuMove(state),true),500);
+ if(mode==='cpu'&&!state.over&&state.turn===1)timer=setTimeout(()=>play(cpuMove(state),true),Math.max(400,pace()*2));
 }
-function reset(){clearTimeout(timer);state=initial();render();}
+function reset(){generation++;clearTimeout(timer);frame=null;state=initial();render();}
 $('mode').addEventListener('change',e=>{mode=e.target.value;reset();});
 $('reset').addEventListener('click',reset);$('again').addEventListener('click',reset);render();
