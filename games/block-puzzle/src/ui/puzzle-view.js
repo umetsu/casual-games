@@ -38,6 +38,22 @@ export function createView(root, actions) {
     return node && board.contains(node) ? Number(node.dataset.index) : null;
   }
 
+  function dragOrigin(event) {
+    if (event.pointerType !== 'touch') return originAt(event.clientX, event.clientY);
+    const { rows, columns } = drag;
+    const first = cells[0].getBoundingClientRect();
+    const nextColumn = cells[1].getBoundingClientRect();
+    const nextRow = cells[SIZE].getBoundingClientRect();
+    const stepX = nextColumn.left - first.left;
+    const stepY = nextRow.top - first.top;
+    const x = event.clientX - ((columns - 1) * stepX) / 2;
+    const y = event.clientY - (rows - 1) * stepY - first.height / 2 - 24;
+    const column = Math.round((x - first.left - first.width / 2) / stepX);
+    const row = Math.round((y - first.top - first.height / 2) / stepY);
+    if (column < 0 || column >= SIZE || row < 0 || row >= SIZE) return null;
+    return row * SIZE + column;
+  }
+
   for (const cell of cells) {
     const origin = Number(cell.dataset.index);
     cell.addEventListener('pointerenter', (event) => {
@@ -69,7 +85,16 @@ export function createView(root, actions) {
     button.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || drag) return;
       actions.select(slot);
-      drag = { slot, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      const shape = button.querySelector('.piece');
+      drag = {
+        slot,
+        pointer: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+        rows: Number(shape.dataset.rows),
+        columns: Number(shape.dataset.columns),
+      };
       button.setPointerCapture(event.pointerId);
     });
     button.addEventListener('pointermove', (event) => {
@@ -77,13 +102,13 @@ export function createView(root, actions) {
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 7) drag.moved = true;
       if (!drag.moved) return;
       button.classList.add('dragging');
-      const origin = originAt(event.clientX, event.clientY);
+      const origin = dragOrigin(event);
       if (origin === null) clearPreview();
       else showPreview(origin);
     });
     const endDrag = (event, place) => {
       if (drag?.pointer !== event.pointerId || drag.slot !== slot) return;
-      const origin = place && drag.moved ? originAt(event.clientX, event.clientY) : null;
+      const origin = place && drag.moved ? dragOrigin(event) : null;
       drag = null;
       button.classList.remove('dragging');
       clearPreview();
@@ -105,6 +130,8 @@ export function createView(root, actions) {
     if (!piece) return;
     const shape = root.createElement('div');
     shape.className = 'piece';
+    shape.dataset.rows = piece.rows;
+    shape.dataset.columns = piece.columns;
     shape.style.setProperty('--columns', piece.columns);
     shape.setAttribute('aria-hidden', 'true');
     for (let row = 0; row < piece.rows; row++) {

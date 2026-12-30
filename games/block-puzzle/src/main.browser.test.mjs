@@ -43,7 +43,22 @@ try {
     assert.equal(await page.locator('#score').innerText(), '18');
     assert.equal(await page.locator('#lines').innerText(), '1');
     assert.equal(await page.locator('.cell.filled').count(), 0);
-    if (!mobile) {
+    if (mobile) {
+      const from = await page.locator('#hand button:enabled').first().boundingBox();
+      const to = await cell(9).boundingBox();
+      const finger = { x: to.x + to.width / 2, y: to.y + to.height + 24 };
+      const touch = await page.context().newCDPSession(page);
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: from.x + from.width / 2, y: from.y + from.height / 2 }],
+      });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [finger] });
+      assert.equal(await cell(9).evaluate((el) => el.classList.contains('preview-valid')), true);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      assert.equal(await page.locator('#score').innerText(), '19');
+      assert.equal(await cell(9).evaluate((el) => el.classList.contains('filled')), true);
+      await touch.detach();
+    } else {
       const from = await page.locator('#hand button:enabled').first().boundingBox();
       const to = await cell(9).boundingBox();
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
