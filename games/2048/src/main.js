@@ -1,5 +1,5 @@
 import { createController } from './application/controller.js?v=1';
-import { createView } from './ui/game-view.js?v=1';
+import { createView } from './ui/game-view.js?v=2';
 
 const BEST_KEY = '2048-best-v1';
 

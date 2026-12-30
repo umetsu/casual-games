@@ -36,9 +36,17 @@ try {
     const controls = await page.locator('.controls').boundingBox();
     assert.ok(controls && controls.y + controls.height <= viewport.height);
 
+    const right = page.getByRole('button', { name: '右へ' });
+    let session;
     if (mobile) {
+      await right.tap();
+      await page.locator('[data-index="3"][data-value="4"]').waitFor();
+      assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 0, 4]);
+      await page.getByRole('button', { name: '最初から' }).tap();
+      await page.waitForFunction(() => document.querySelector('#score').textContent === '0');
+      assert.deepEqual(await readBoard(), initial);
       const board = await page.locator('#board').boundingBox();
-      const session = await page.context().newCDPSession(page);
+      session = await page.context().newCDPSession(page);
       const y = Math.round(board.y + board.height / 2);
       const start = Math.round(board.x + board.width * 0.8);
       const end = Math.round(board.x + board.width * 0.2);
@@ -51,7 +59,6 @@ try {
         touchPoints: [{ x: end, y }],
       });
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await session.detach();
     } else {
       await page.keyboard.press('ArrowLeft');
     }
@@ -59,9 +66,19 @@ try {
     assert.deepEqual((await readBoard()).slice(0, 4), [4, 2, 0, 0]);
     assert.equal(await page.locator('#largest').innerText(), '4');
     assert.equal(await page.locator('#best').innerText(), '4');
-    const right = page.getByRole('button', { name: '右へ' });
-    if (mobile) await right.tap();
-    else await right.click();
+    if (mobile) {
+      const box = await right.boundingBox();
+      const x = Math.round(box.x + box.width / 2);
+      const y = Math.round(box.y + box.height / 2);
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }],
+      });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+    } else {
+      await right.click();
+    }
     await page.locator('[data-index="2"][data-value="4"]').waitFor();
     assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 4, 2]);
     assert.equal(await page.locator('#score').innerText(), '4');
@@ -72,7 +89,9 @@ try {
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => document.querySelector('#score').textContent === '4');
     assert.equal(await page.locator('#score').innerText(), '4');
-    await page.getByRole('button', { name: '最初から' }).click();
+    const restart = page.getByRole('button', { name: '最初から' });
+    if (mobile) await restart.tap();
+    else await restart.click();
     await page.waitForFunction(() => document.querySelector('#score').textContent === '0');
     assert.deepEqual(await readBoard(), initial);
     assert.equal(await page.locator('#score').innerText(), '0');

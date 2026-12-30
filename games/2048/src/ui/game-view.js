@@ -8,6 +8,34 @@ const KEYS = {
   ArrowDown: 'down',
 };
 
+function bindActivation(button, activate) {
+  let activePointer = null;
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || activePointer !== null) return;
+    activePointer = event.pointerId;
+    button.setPointerCapture(event.pointerId);
+  });
+  button.addEventListener('pointerup', (event) => {
+    if (activePointer !== event.pointerId) return;
+    activePointer = null;
+    const bounds = button.getBoundingClientRect();
+    const inside =
+      event.clientX >= bounds.left &&
+      event.clientX <= bounds.right &&
+      event.clientY >= bounds.top &&
+      event.clientY <= bounds.bottom;
+    if (inside) activate();
+  });
+  const cancel = (event) => {
+    if (activePointer === event.pointerId) activePointer = null;
+  };
+  button.addEventListener('pointercancel', cancel);
+  button.addEventListener('lostpointercapture', cancel);
+  button.addEventListener('click', (event) => {
+    if (event.detail === 0) activate();
+  });
+}
+
 export function createView(root, actions) {
   const board = root.querySelector('#board');
   const controls = [...root.querySelectorAll('[data-direction]')];
@@ -46,11 +74,11 @@ export function createView(root, actions) {
   board.addEventListener('lostpointercapture', cancelPointer);
 
   for (const button of controls) {
-    button.addEventListener('click', () => actions.move(button.dataset.direction));
+    bindActivation(button, () => actions.move(button.dataset.direction));
   }
-  root.querySelector('#restart').addEventListener('click', actions.restart);
-  root.querySelector('#again').addEventListener('click', actions.restart);
-  root.querySelector('#keep-playing').addEventListener('click', actions.keepPlaying);
+  bindActivation(root.querySelector('#restart'), actions.restart);
+  bindActivation(root.querySelector('#again'), actions.restart);
+  bindActivation(root.querySelector('#keep-playing'), actions.keepPlaying);
 
   function render(view) {
     for (const [index, cell] of cells.entries()) {
