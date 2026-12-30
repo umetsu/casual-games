@@ -1,15 +1,16 @@
 import { canPlace, footprint } from '../domain/board.js?v=1';
 import { pieceFromSamples } from '../domain/piece.js?v=1';
-import { newPuzzle, playPiece } from '../domain/puzzle.js?v=1';
+import { comboMultiplier, newPuzzle, playPiece } from '../domain/puzzle.js?v=2';
 
-export function createController({ random, render, readBest, writeBest }) {
+export function createController({ random, render, readBest, writeBest, sound = () => {} }) {
   const deal = () => Array.from({ length: 3 }, () => pieceFromSamples(random(), random()));
   let puzzle = newPuzzle(deal());
   let selected = 0;
   let best = readBest();
 
-  function display(message = '', cleared = []) {
-    render({ ...puzzle, selected, best, message, cleared });
+  function display(message = '', cleared = [], clearedLines = 0) {
+    const multiplier = comboMultiplier(puzzle.combo);
+    render({ ...puzzle, selected, best, message, cleared, clearedLines, multiplier });
   }
 
   function select(slot) {
@@ -34,6 +35,7 @@ export function createController({ random, render, readBest, writeBest }) {
     const piece = puzzle.hand[selected];
     if (!canPlace(puzzle.board, piece, origin)) {
       display('ここには置けないよ。');
+      sound({ kind: 'invalid' });
       return false;
     }
     const nextHand = puzzle.hand.filter(Boolean).length === 1 ? deal() : [];
@@ -47,7 +49,11 @@ export function createController({ random, render, readBest, writeBest }) {
     display(
       result.lines ? `${result.lines} ライン消去！ +${result.points}` : `+${result.points}`,
       result.cleared,
+      result.lines,
     );
+    if (result.lines) sound({ kind: 'clear', lines: result.lines, combo: puzzle.combo });
+    else if (puzzle.finished) sound({ kind: 'finish' });
+    else sound({ kind: 'place' });
     return true;
   }
 

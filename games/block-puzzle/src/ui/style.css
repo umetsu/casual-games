@@ -164,12 +164,12 @@ h1 {
   outline-offset: -2px;
 }
 .cell.cleared {
-  animation: pop 0.35s ease-out;
+  animation: pop var(--clear-duration, 0.35s) ease-out;
 }
 @keyframes pop {
   0% {
-    background: #fff5b2;
-    box-shadow: 0 0 12px #fff2ab;
+    background: var(--clear-color, #fff5b2);
+    box-shadow: 0 0 var(--clear-glow, 12px) var(--clear-color, #fff5b2);
   }
   100% {
     background: #3b5351;
@@ -255,6 +255,7 @@ h1 {
 .finish {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background: #263d3df0;
   color: #f8f4e7;
   border-radius: 18px;
@@ -314,8 +315,101 @@ h1 {
     min-height: 84px;
   }
 }
+
+.board[data-clear-tier='2'] {
+  --clear-color: #9dffe3;
+  --clear-glow: 18px;
+  --clear-duration: 0.48s;
+}
+.board[data-clear-tier='3'] {
+  --clear-color: #d5bcff;
+  --clear-glow: 22px;
+  --clear-duration: 0.58s;
+}
+.board[data-clear-tier='4'] {
+  --clear-color: #ffe38b;
+  --clear-glow: 28px;
+  --clear-duration: 0.72s;
+}
+.combo {
+  color: #326f5f;
+  font-variant-numeric: tabular-nums;
+}
+.clear-effect {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  z-index: 1;
+  max-width: 92%;
+  width: max-content;
+  padding: 9px 16px;
+  border-radius: 36px;
+  color: #213e38;
+  background: #d0efcb;
+  font-size: clamp(0.85rem, 4vw, 1.35rem);
+  font-weight: 850;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  animation: clear-banner 0.85s ease-out forwards;
+}
+.clear-effect[hidden] {
+  display: none;
+}
+.clear-effect[data-tier='2'] {
+  background: #9dffe3;
+  box-shadow: 0 0 12px #9dffe3;
+}
+.clear-effect[data-tier='3'] {
+  background: #d5bcff;
+  box-shadow: 0 0 22px #d5bcff;
+  animation-duration: 1.05s;
+}
+.clear-effect[data-tier='4'] {
+  background: #ffe38b;
+  box-shadow: 0 0 32px #ffe38b;
+  font-size: clamp(1rem, 4.5vw, 1.55rem);
+  animation-duration: 1.25s;
+}
+@keyframes clear-banner {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.84);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.02);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, -5px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.97);
+  }
+}
+.audio-options {
+  display: flex;
+  gap: 16px;
+  margin-top: 5px;
+}
+.audio-options label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 5px;
+}
+.audio-options input {
+  accent-color: #39776a;
+}
 @media (prefers-reduced-motion: reduce) {
   .cell.cleared {
     animation: none;
+  }
+  .clear-effect {
+    animation: none;
+    opacity: 1;
+    transform: translateX(-50%);
   }
 }

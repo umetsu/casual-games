@@ -1,4 +1,5 @@
 import { SIZE } from '../domain/board.js?v=1';
+import { celebrationText, clearTier } from './celebration.js?v=1';
 
 export function createView(root, actions) {
   const board = root.querySelector('#board');
@@ -149,6 +150,7 @@ export function createView(root, actions) {
 
   function render(view) {
     clearPreview();
+    board.dataset.clearTier = clearTier(view.clearedLines);
     for (const [index, cell] of cells.entries()) {
       const color = view.board[index];
       cell.className = 'cell';
@@ -173,6 +175,20 @@ export function createView(root, actions) {
     root.querySelector('#score').textContent = view.score;
     root.querySelector('#best').textContent = view.best;
     root.querySelector('#lines').textContent = view.lines;
+    const combo = root.querySelector('#combo');
+    if (combo) {
+      combo.textContent = view.combo ? `連鎖 ${view.combo} ×${view.multiplier}` : '連鎖 0';
+    }
+    const effect = root.querySelector('#clear-effect');
+    if (effect) {
+      effect.hidden = true;
+      effect.dataset.tier = clearTier(view.clearedLines);
+      if (view.clearedLines) {
+        effect.textContent = celebrationText(view.clearedLines, view.combo);
+        effect.getBoundingClientRect();
+        effect.hidden = false;
+      }
+    }
     root.querySelector('#remaining').textContent = `${view.hand.filter(Boolean).length} / 3`;
     root.querySelector('#finish').hidden = !view.finished;
     root.querySelector('#final-score').textContent = view.score;

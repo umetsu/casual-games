@@ -1,7 +1,11 @@
 import { clearLines, emptyBoard, hasSpace, placePiece } from './board.js?v=1';
 
-export function scoreMove(blocks, lines) {
-  return blocks + 10 * lines ** 2;
+export function comboMultiplier(combo) {
+  return 1 + Math.min(4, Math.max(0, combo - 1)) / 4;
+}
+
+export function scoreMove(blocks, lines, combo = 1) {
+  return blocks + Math.round(10 * lines ** 2 * comboMultiplier(combo));
 }
 
 export function isFinished(board, hand) {
@@ -9,7 +13,7 @@ export function isFinished(board, hand) {
 }
 
 export function newPuzzle(hand) {
-  return { board: emptyBoard(), hand: [...hand], score: 0, lines: 0, finished: false };
+  return { board: emptyBoard(), hand: [...hand], score: 0, lines: 0, combo: 0, finished: false };
 }
 
 export function playPiece(puzzle, slot, origin, nextHand) {
@@ -23,13 +27,15 @@ export function playPiece(puzzle, slot, origin, nextHand) {
   const refilled = remaining.every((item) => item === null);
   const hand = refilled ? [...nextHand] : remaining;
   const lines = rows.length + columns.length;
-  const points = scoreMove(piece.cells.length, lines);
+  const combo = lines ? puzzle.combo + 1 : 0;
+  const points = scoreMove(piece.cells.length, lines, combo);
   return {
     puzzle: {
       board,
       hand,
       score: puzzle.score + points,
       lines: puzzle.lines + lines,
+      combo,
       finished: isFinished(board, hand),
     },
     points,

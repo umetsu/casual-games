@@ -40,3 +40,28 @@ test('controller remembers best, selects another piece and replenishes exactly w
   assert.equal(view.score, 0);
   assert.equal(view.best, 3);
 });
+
+test('sound follows actual placement outcomes and the view carries the combo', () => {
+  let view;
+  const sounds = [];
+  const controller = createController({
+    random: () => 0,
+    readBest: () => 0,
+    writeBest: () => {},
+    render: (value) => {
+      view = value;
+    },
+    sound: (value) => sounds.push(value),
+  });
+  controller.start();
+  for (let i = 0; i < 8; i++) controller.place(i);
+  assert.deepEqual(sounds.at(-1), { kind: 'clear', lines: 1, combo: 1 });
+  assert.equal(view.clearedLines, 1);
+  assert.equal(view.combo, 1);
+  assert.equal(view.multiplier, 1);
+  controller.place(8);
+  assert.deepEqual(sounds.at(-1), { kind: 'place' });
+  assert.equal(view.combo, 0);
+  controller.place(8);
+  assert.deepEqual(sounds.at(-1), { kind: 'invalid' });
+});

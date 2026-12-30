@@ -1,5 +1,6 @@
-import { createController } from './application/controller.js?v=1';
-import { createView } from './ui/puzzle-view.js?v=2';
+import { createController } from './application/controller.js?v=2';
+import { createView } from './ui/puzzle-view.js?v=3';
+import { createSound } from './ui/sound.js?v=1';
 
 const BEST_KEY = 'block-puzzle-best-v1';
 
@@ -20,12 +21,14 @@ function writeBest(score) {
   }
 }
 
+const sound = createSound(document);
 let view;
 const controller = createController({
   random: Math.random,
   readBest,
   writeBest,
   render: (model) => view.render(model),
+  sound: sound.play,
 });
 view = createView(document, controller);
 controller.start();

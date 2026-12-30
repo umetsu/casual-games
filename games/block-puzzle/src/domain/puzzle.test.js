@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyBoard } from './board.js';
 import { PIECES } from './piece.js';
-import { isFinished, newPuzzle, playPiece, scoreMove } from './puzzle.js';
+import { comboMultiplier, isFinished, newPuzzle, playPiece, scoreMove } from './puzzle.js';
 
 const piece = (id) => ({ ...PIECES[id], color: 'mint' });
 const hand = [piece(0), piece(1), piece(2)];
@@ -12,6 +12,8 @@ test('score includes placed squares and bonuses for simultaneous lines', () => {
   assert.equal(scoreMove(4, 0), 4);
   assert.equal(scoreMove(4, 1), 14);
   assert.equal(scoreMove(4, 2), 44);
+  assert.equal(scoreMove(4, 3), 94);
+  assert.equal(scoreMove(4, 4), 164);
 });
 
 test('any hand slot can play, consumed slots stay empty until all three have been used', () => {
@@ -64,4 +66,47 @@ test('a board with four non-overlapping 3×3 blocks has no room for another', ()
   }
   assert.equal(puzzle.finished, true);
   assert.equal(puzzle.score, 36);
+});
+
+test('line bonuses grow with consecutive clears, but the placement score does not', () => {
+  const multipliers = Array.from({ length: 7 }, (_, combo) => comboMultiplier(combo));
+  assert.deepEqual(multipliers, [1, 1, 1.25, 1.5, 1.75, 2, 2]);
+  assert.equal(scoreMove(1, 1, 2), 14);
+  assert.equal(scoreMove(1, 2, 3), 61);
+  assert.equal(scoreMove(1, 4, 8), 321);
+  assert.equal(scoreMove(4, 0, 8), 4);
+});
+
+test('crossing two lines scores twice but each intersecting square clears once', () => {
+  const initial = newPuzzle([piece(0), piece(0), piece(0)]);
+  for (let i = 1; i < 8; i++) {
+    initial.board[i] = 'rose';
+    initial.board[i * 8] = 'blue';
+  }
+  const result = playPiece(initial, 0, 0, nextHand);
+  assert.equal(result.lines, 2);
+  assert.equal(result.cleared.length, 15);
+  assert.equal(result.points, 41);
+  assert.equal(result.puzzle.combo, 1);
+});
+
+test('consecutive clears survive hand refill and invalid moves, then reset on a non-clear', () => {
+  const singles = [piece(0), piece(0), piece(0)];
+  const initial = newPuzzle([piece(0), null, null]);
+  for (let i = 0; i < 7; i++) {
+    initial.board[i] = 'rose';
+    initial.board[i + 8] = 'blue';
+  }
+  const first = playPiece(initial, 0, 7, singles);
+  assert.equal(first.refilled, true);
+  assert.equal(first.puzzle.combo, 1);
+  assert.equal(first.points, 11);
+  assert.equal(playPiece(first.puzzle, 0, 8, singles), null);
+  const second = playPiece(first.puzzle, 0, 15, singles);
+  assert.equal(second.puzzle.combo, 2);
+  assert.equal(second.points, 14);
+  const third = playPiece(second.puzzle, 1, 16, singles);
+  assert.equal(third.puzzle.combo, 0);
+  assert.equal(third.points, 1);
+  assert.equal(initial.combo, 0);
 });

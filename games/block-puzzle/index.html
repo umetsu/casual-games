@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f5f1e6" />
     <title>ブロックパズル</title>
-    <link rel="stylesheet" href="./src/ui/style.css?v=1" />
+    <link rel="stylesheet" href="./src/ui/style.css?v=2" />
   </head>
   <body>
     <main>
@@ -21,6 +21,7 @@
       </section>
       <div class="play-area">
         <div id="board" class="board" role="group" aria-label="8かける8の盤面"></div>
+        <div id="clear-effect" class="clear-effect" aria-hidden="true" hidden></div>
         <div id="finish" class="finish" hidden>
           <p>おしまい！</p>
           <strong id="final-score">0</strong>
@@ -28,23 +29,39 @@
           <button id="again" type="button">もう一度</button>
         </div>
       </div>
-      <div class="hand-label"><span>手元のブロック</span><span id="remaining"></span></div>
+      <div class="hand-label">
+        <span>手元のブロック</span>
+        <span id="combo" class="combo">連鎖 0</span>
+        <span id="remaining"></span>
+      </div>
       <div id="hand" class="hand" role="group" aria-label="手元のブロック">
         <button type="button" data-slot="0" aria-pressed="false"></button>
         <button type="button" data-slot="1" aria-pressed="false"></button>
         <button type="button" data-slot="2" aria-pressed="false"></button>
       </div>
       <p id="message" role="status" class="message">ブロックを選んで、盤面へ。</p>
+      <details class="help audio-settings">
+        <summary>音の設定</summary>
+        <div class="audio-options">
+          <label><input id="bgm-toggle" type="checkbox" checked /> BGM</label>
+          <label><input id="se-toggle" type="checkbox" checked /> 効果音</label>
+        </div>
+        <p id="sound-status"></p>
+      </details>
       <details class="help">
         <summary>遊び方</summary>
         <p>
           手元にある3つのブロックを好きな順番で配置します。ドラッグするか、ブロックを選択して盤面の左上の位置をタップできます。縦・横の一列を埋めると、そろった列が消えます。
         </p>
         <p>
-          3つすべて置くと次のブロックが補充されます。どれも置けなくなると終了。配置したマスにつき1点、ライン消去でボーナス点（一列10点、二列40点）を獲得します。
+          3つすべて置くと次のブロックが補充されます。どれも置けなくなると終了。配置したマスにつき1点、同時消しは1列10点、2列40点、3列90点、4列160点です。
         </p>
+        <p>
+          連続で列を消すとボーナスが増えます。2連鎖で1.25倍、3連鎖で1.5倍、4連鎖で1.75倍、5連鎖以上は2倍。消せない手で連鎖は途切れます。
+        </p>
+        <p>縦横が交差する場合は2列と数えます。配置点は倍率の対象外です。</p>
       </details>
     </main>
-    <script type="module" src="./src/main.js?v=2"></script>
+    <script type="module" src="./src/main.js?v=3"></script>
   </body>
 </html>

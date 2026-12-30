@@ -32,6 +32,9 @@ try {
     const handBox = await page.locator('#hand').boundingBox();
     assert.ok(handBox && handBox.y + handBox.height <= viewport.height);
     await press(slot(2));
+    await page.waitForFunction(() => {
+      return document.querySelector('[data-sound="ambience"]').currentTime > 0;
+    });
     assert.equal(await slot(2).getAttribute('aria-pressed'), 'true');
     await press(cell(0));
     assert.equal(await slot(2).isDisabled(), true);
@@ -42,6 +45,11 @@ try {
     for (let i = 1; i < 8; i++) await press(cell(i));
     assert.equal(await page.locator('#score').innerText(), '18');
     assert.equal(await page.locator('#lines').innerText(), '1');
+    assert.equal(await page.locator('#combo').innerText(), '連鎖 1 ×1');
+    assert.equal(await page.locator('#clear-effect').getAttribute('data-tier'), '1');
+    await page.waitForFunction(() => {
+      return document.querySelector('[data-sound="clear-1"]').currentTime > 0;
+    });
     assert.equal(await page.locator('.cell.filled').count(), 0);
     if (mobile) {
       const from = await page.locator('#hand button:enabled').first().boundingBox();
@@ -69,11 +77,19 @@ try {
       assert.equal(await page.locator('#score').innerText(), '19');
       assert.equal(await cell(9).evaluate((el) => el.classList.contains('filled')), true);
     }
+    assert.equal(await page.locator('#combo').innerText(), '連鎖 0');
+    await page.locator('.audio-settings summary').click();
+    await page.locator('#bgm-toggle').uncheck();
+    assert.equal(await page.locator('[data-sound="ambience"]').evaluate((el) => el.paused), true);
+    await page.locator('#se-toggle').uncheck();
     const best = await page.locator('#best').innerText();
     await page.reload();
     await page.locator('.cell').first().waitFor();
     assert.equal(await page.locator('#best').innerText(), best);
     assert.equal(await page.locator('#score').innerText(), '0');
+    await page.locator('.audio-settings summary').click();
+    assert.equal(await page.locator('#bgm-toggle').isChecked(), false);
+    assert.equal(await page.locator('#se-toggle').isChecked(), false);
     await press(cell(2));
     await press(page.locator('#restart'));
     assert.equal(await page.locator('#score').innerText(), '0');
@@ -86,6 +102,41 @@ try {
     if (process.env.BLOCK_SCREENSHOT_PATH && mobile)
       await page.screenshot({ path: process.env.BLOCK_SCREENSHOT_PATH, fullPage: true });
     await page.close();
+
+    const comboPage = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
+    await comboPage.addInitScript(() => {
+      Math.random = () => 0;
+    });
+    await comboPage.goto(server.url + '/games/block-puzzle/');
+    await comboPage.locator('.cell').first().waitFor();
+    const place = async (index) => {
+      const target = comboPage.locator(`[data-index="${index}"]`);
+      if (mobile) await target.tap();
+      else await target.click();
+    };
+    for (let i = 0; i < 7; i++) {
+      await place(i);
+      await place(i + 8);
+    }
+    await place(7);
+    await place(15);
+    assert.equal(await comboPage.locator('#score').innerText(), '39');
+    assert.equal(await comboPage.locator('#combo').innerText(), '連鎖 2 ×1.25');
+    assert.match(await comboPage.locator('#clear-effect').innerText(), /2 連鎖/);
+    await comboPage.reload();
+    await comboPage.locator('.cell').first().waitFor();
+    for (let i = 1; i < 8; i++) {
+      await place(i);
+      await place(i * 8);
+    }
+    await place(0);
+    assert.equal(await comboPage.locator('#score').innerText(), '55');
+    assert.equal(await comboPage.locator('#lines').innerText(), '2');
+    assert.equal(await comboPage.locator('#clear-effect').getAttribute('data-tier'), '2');
+    await comboPage.waitForFunction(() => {
+      return document.querySelector('[data-sound="clear-2"]').currentTime > 0;
+    });
+    await comboPage.close();
 
     const endPage = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
     await endPage.addInitScript(() => {
