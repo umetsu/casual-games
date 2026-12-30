@@ -6,3 +6,5 @@
 - Verify the actual game entry point in a browser, including mobile layout, before promoting to main.
 - GitHub Pages publishes production at the project root and the development preview under `/preview/`. Never copy unverified develop changes into the production root.
 - Use relative URLs so games work in both locations and local hosting. Do not commit credentials or user data.
+
+- When changing game JS or CSS, bump its version query in HTML and for changed imported modules so GitHub Pages browser caching cannot mix old and new releases. Version audio filenames when changing their contents.

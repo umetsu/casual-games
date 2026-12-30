@@ -1,21 +1,22 @@
-import {initial,legal,traceMove,cpuMove,store} from './rules.js';
-import {createSound} from './sound.js';
+import {initial,legal,traceMove,cpuMove,store} from './rules.js?v=audiofix1';
+import {createSound} from './sound.js?v=audiofix1';
 const $ = id=>document.getElementById(id);
 const audio=createSound();
 const difficultyHelp={easy:'目先の獲得＋40%はランダム',normal:'3手先まで読む',hard:'最大6手先まで読む'};
-function renderDifficulty(){const local=mode==='local';for(const id of ['difficulty-label','difficulty','difficulty-help'])$(id).hidden=local;
- $('difficulty-help').textContent=difficultyHelp[$('difficulty').value];}
-$('difficulty').addEventListener('change',renderDifficulty);
+function renderDifficulty(){const local=mode==='local';for(const id of ['difficulty-label','difficulty','difficulty-help']){const el=$(id);if(el)el.hidden=local;}
+ if($('difficulty-help'))$('difficulty-help').textContent=difficultyHelp[$('difficulty')?.value||'normal'];}
+$('difficulty')?.addEventListener('change',renderDifficulty);
 function bindAudioToggle(id,label,callback){
- const button=$(id);
+ const button=$(id);if(!button)return;
  button.addEventListener('click',()=>{const on=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(on));button.textContent=label+(on?' ON':' OFF');callback(on);});
 }
 bindAudioToggle('sfx','効果音',audio.setEffect);bindAudioToggle('bgm','BGM',audio.setMusic);
-document.addEventListener('click',()=>{void audio.unlock();});
+$('test-sound')?.addEventListener('click',()=>audio.test());
+document.addEventListener('click',()=>audio.unlock());
 let state=initial(), mode='cpu', timer=null, generation=0, frame=null;
 const elements=new Map(), speeds={slow:420,normal:260,fast:90};
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const pace=()=>speeds[$('speed').value]||speeds.slow;
+const pace=()=>speeds[$('speed')?.value]||speeds.slow;
 function names(){return mode==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];}
 function cell(i,col,row,isStore=false){
  const el=document.createElement(isStore?'div':'button');
@@ -48,11 +49,10 @@ function render(){
      stones.replaceChildren(...dots);
    }
  }
- $('progress').hidden=!frame;
+ if($('progress'))$('progress').hidden=!frame;
  if(frame){
-   $('progress-bar').max=frame.total;
-   $('progress-bar').value=frame.total-frame.remaining;
-   $('progress-text').textContent='手元の石：残り '+frame.remaining+' / '+frame.total+' 個';
+   if($('progress-bar')){$('progress-bar').max=frame.total;$('progress-bar').value=frame.total-frame.remaining;}
+   if($('progress-text'))$('progress-text').textContent='手元の石：残り '+frame.remaining+' / '+frame.total+' 個';
    // Progress is visual rather than announcing each stone to screen readers.
    $('event').textContent=frame.kind==='pickup'?'石を全部取り出しました。':frame.kind==='capture'?'向かいの石と合わせて '+frame.captured+' 個を獲得！':frame.kind==='sweep'?'残った石をそれぞれの貯蔵庫へ。':'光っているくぼみに石を1個置きました。';
  } else {
@@ -77,7 +77,7 @@ async function play(i,computer=false){
 }
 function schedule(){
  clearTimeout(timer);
- if(mode==='cpu'&&!state.over&&state.turn===1)timer=setTimeout(()=>play(cpuMove(state,$('difficulty').value),true),Math.max(400,pace()*2));
+ if(mode==='cpu'&&!state.over&&state.turn===1)timer=setTimeout(()=>play(cpuMove(state,$('difficulty')?.value||'normal'),true),Math.max(400,pace()*2));
 }
 function reset(){generation++;clearTimeout(timer);frame=null;state=initial();render();}
 $('mode').addEventListener('change',e=>{mode=e.target.value;renderDifficulty();reset();});

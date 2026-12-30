@@ -11,16 +11,22 @@ try{
   const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
    window.audioStarted={noise:0,tone:0};
-   for(const [ctor,key] of [[window.AudioBufferSourceNode,'noise'],[window.OscillatorNode,'tone']]){
-     if(!ctor)continue;const native=ctor.prototype.start;
-     ctor.prototype.start=function(...args){window.audioStarted[key]++;return native.apply(this,args);};
-   }
+   const native=HTMLMediaElement.prototype.play;
+   HTMLMediaElement.prototype.play=function(...args){
+     if(this.dataset.sound==='ambience')window.audioStarted.tone++;
+     else if(this.dataset.sound)window.audioStarted.noise++;
+     return native.apply(this,args);
+   };
   });
   await page.goto(url);await page.getByRole('link',{name:/マンカラ/}).click();
   assert.equal(await page.locator('#bgm').getAttribute('aria-pressed'),'true');
   await page.locator('#bgm').click();assert.equal(await page.locator('#bgm').getAttribute('aria-pressed'),'false');
   const tones=await page.evaluate(()=>window.audioStarted.tone);
   await page.locator('#bgm').click();await page.waitForFunction(before=>window.audioStarted.tone>before,tones);
+  await page.waitForFunction(()=>{const a=document.querySelector('audio[data-sound="ambience"]');return !a.paused&&a.currentTime>.05;});
+  assert.match(await page.locator('#sound-status').innerText(),/BGM 再生中/);
+  await page.locator('#test-sound').click();
+  await page.waitForFunction(()=>{const a=document.querySelector('audio[data-sound="store"]');return a.currentTime>0;});
   await page.locator('#bgm').click();
   assert.equal(await page.locator('#difficulty').inputValue(),'normal');
   await page.locator('#difficulty').selectOption('hard');assert.match(await page.locator('#difficulty-help').innerText(),/6手/);
