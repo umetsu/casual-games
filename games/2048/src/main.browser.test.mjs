@@ -62,6 +62,7 @@ try {
     const right = page.getByRole('button', { name: '右へ' });
     if (mobile) await right.tap();
     else await right.click();
+    await page.locator('[data-index="2"][data-value="4"]').waitFor();
     assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 4, 2]);
     assert.equal(await page.locator('#score').innerText(), '4');
     await page.reload();
@@ -69,8 +70,10 @@ try {
     assert.equal(await page.locator('#best').innerText(), '4');
     assert.equal(await page.locator('#score').innerText(), '0');
     await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => document.querySelector('#score').textContent === '4');
     assert.equal(await page.locator('#score').innerText(), '4');
     await page.getByRole('button', { name: '最初から' }).click();
+    await page.waitForFunction(() => document.querySelector('#score').textContent === '0');
     assert.deepEqual(await readBoard(), initial);
     assert.equal(await page.locator('#score').innerText(), '0');
     assert.equal(await page.locator('#overlay').isHidden(), true);
