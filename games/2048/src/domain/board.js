@@ -4,25 +4,31 @@ export const DIRECTIONS = ['left', 'right', 'up', 'down'];
 export const emptyBoard = () => Array(SIZE * SIZE).fill(0);
 
 export function mergeLine(line) {
-  const tiles = line.filter(Boolean);
+  const tiles = line.flatMap((value, from) => (value ? [{ value, from }] : []));
   const result = [];
   const merged = [];
+  const transfers = [];
   let points = 0;
   for (let i = 0; i < tiles.length; i++) {
-    if (tiles[i] === tiles[i + 1]) {
-      const doubled = tiles[i] * 2;
+    const tile = tiles[i];
+    const to = result.length;
+    transfers.push({ ...tile, to });
+    if (tile.value === tiles[i + 1]?.value) {
+      transfers.push({ ...tiles[i + 1], to });
+      const doubled = tile.value * 2;
       merged.push(result.length);
       result.push(doubled);
       points += doubled;
       i++;
     } else {
-      result.push(tiles[i]);
+      result.push(tile.value);
     }
   }
   return {
     line: [...result, ...Array(SIZE - result.length).fill(0)],
     points,
     merged,
+    transfers,
   };
 }
 
@@ -39,6 +45,7 @@ export function slideBoard(board, direction) {
   if (!DIRECTIONS.includes(direction)) return null;
   const next = board.slice();
   const merged = [];
+  const transfers = [];
   let points = 0;
 
   for (let line = 0; line < SIZE; line++) {
@@ -46,12 +53,16 @@ export function slideBoard(board, direction) {
     const result = mergeLine(indices.map((index) => board[index]));
     for (const [offset, index] of indices.entries()) next[index] = result.line[offset];
     for (const offset of result.merged) merged.push(indices[offset]);
+    for (const { from, to, value } of result.transfers) {
+      transfers.push({ from: indices[from], to: indices[to], value });
+    }
     points += result.points;
   }
   return {
     board: next,
     points,
     merged,
+    transfers,
     moved: next.some((tile, index) => tile !== board[index]),
   };
 }

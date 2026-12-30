@@ -20,6 +20,38 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript(() => {
       Math.random = () => 0;
+      window.motionRecords = [];
+      window.reactionRecords = [];
+      const nativeAnimate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const animation = nativeAnimate.apply(this, args);
+        if (this.classList.contains('motion-tile')) {
+          const start = this.getBoundingClientRect();
+          const from = Number(this.dataset.from);
+          const to = Number(this.dataset.to);
+          animation.finished
+            .then(() => {
+              const end = this.getBoundingClientRect();
+              window.motionRecords.push({
+                from,
+                to,
+                dx: end.left - start.left,
+                dy: end.top - start.top,
+                duration: animation.effect.getTiming().duration,
+              });
+            })
+            .catch(() => {});
+        }
+        return animation;
+      };
+      document.addEventListener('animationstart', (event) => {
+        if (event.target.classList.contains('cell')) {
+          window.reactionRecords.push({
+            name: event.animationName,
+            index: Number(event.target.dataset.index),
+          });
+        }
+      });
     });
     await page.goto(server.url);
     await page.getByRole('link', { name: /2048/ }).click();
@@ -64,6 +96,21 @@ try {
     }
     await page.waitForFunction(() => document.querySelector('#score').textContent === '4');
     assert.deepEqual((await readBoard()).slice(0, 4), [4, 2, 0, 0]);
+    await page.waitForFunction(() =>
+      window.motionRecords.some((record) => record.from === 1 && record.to === 0),
+    );
+    const movement = await page.evaluate(() =>
+      window.motionRecords.find((record) => record.from === 1 && record.to === 0),
+    );
+    assert.ok(movement.dx < -20);
+    assert.ok(Math.abs(movement.dy) < 1);
+    assert.equal(movement.duration, 150);
+    await page.waitForFunction(
+      () =>
+        window.reactionRecords.some((event) => event.name === 'merge-pop' && event.index === 0) &&
+        window.reactionRecords.some((event) => event.name === 'appear' && event.index === 1),
+    );
+    assert.equal(await page.locator('.motion-tile').count(), 0);
     assert.equal(await page.locator('#largest').innerText(), '4');
     assert.equal(await page.locator('#best').innerText(), '4');
     if (mobile) {
@@ -87,7 +134,9 @@ try {
     assert.equal(await page.locator('#best').innerText(), '4');
     assert.equal(await page.locator('#score').innerText(), '0');
     await page.keyboard.press('ArrowLeft');
-    await page.waitForFunction(() => document.querySelector('#score').textContent === '4');
+    await page.keyboard.press('ArrowRight');
+    await page.locator('[data-index="2"][data-value="4"]').waitFor();
+    assert.deepEqual((await readBoard()).slice(0, 4), [2, 0, 4, 2]);
     assert.equal(await page.locator('#score').innerText(), '4');
     const restart = page.getByRole('button', { name: '最初から' });
     if (mobile) await restart.tap();
@@ -104,6 +153,21 @@ try {
     await page.close();
     console.log('2048 browser passed at', viewport.width, 'px');
   }
+  const reduced = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  });
+  await reduced.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await reduced.goto(server.url + '/games/2048/');
+  await reduced.locator('.cell').first().waitFor();
+  await reduced.keyboard.press('ArrowLeft');
+  await reduced.locator('[data-index="0"][data-value="4"]').waitFor();
+  assert.equal(await reduced.locator('.motion-tile').count(), 0);
+  const merged = reduced.locator('.cell.merged');
+  assert.equal(await merged.evaluate((cell) => getComputedStyle(cell).animationName), 'none');
+  await reduced.close();
 } finally {
   await browser?.close();
   await server.close();

@@ -3,11 +3,44 @@ import { test } from 'node:test';
 import { emptyBoard, hasMove, mergeLine, slideBoard, spawnTile } from './board.js';
 
 test('a tile can merge only once in a single move', () => {
-  assert.deepEqual(mergeLine([2, 2, 4, 0]), { line: [4, 4, 0, 0], points: 4, merged: [0] });
-  assert.deepEqual(mergeLine([2, 2, 2, 2]), { line: [4, 4, 0, 0], points: 8, merged: [0, 1] });
-  assert.deepEqual(mergeLine([4, 4, 8, 8]), { line: [8, 16, 0, 0], points: 24, merged: [0, 1] });
-  assert.deepEqual(mergeLine([2, 0, 2, 0]), { line: [4, 0, 0, 0], points: 4, merged: [0] });
-  assert.deepEqual(mergeLine([0, 0, 0, 0]), { line: [0, 0, 0, 0], points: 0, merged: [] });
+  const cases = [
+    { before: [2, 2, 4, 0], line: [4, 4, 0, 0], points: 4, merged: [0] },
+    { before: [2, 2, 2, 2], line: [4, 4, 0, 0], points: 8, merged: [0, 1] },
+    { before: [4, 4, 8, 8], line: [8, 16, 0, 0], points: 24, merged: [0, 1] },
+    { before: [2, 0, 2, 0], line: [4, 0, 0, 0], points: 4, merged: [0] },
+    { before: [0, 0, 0, 0], line: [0, 0, 0, 0], points: 0, merged: [] },
+  ];
+  for (const { before, line, points, merged } of cases) {
+    const result = mergeLine(before);
+    assert.deepEqual(result.line, line);
+    assert.equal(result.points, points);
+    assert.deepEqual(result.merged, merged);
+  }
+});
+
+test('motion trace assigns both merge sources to the resulting tile', () => {
+  assert.deepEqual(mergeLine([0, 2, 2, 4]).transfers, [
+    { from: 1, to: 0, value: 2 },
+    { from: 2, to: 0, value: 2 },
+    { from: 3, to: 1, value: 4 },
+  ]);
+  const horizontal = [0, 2, 2, 4, ...Array(12).fill(0)];
+  assert.deepEqual(slideBoard(horizontal, 'right').transfers, [
+    { from: 3, to: 3, value: 4 },
+    { from: 2, to: 2, value: 2 },
+    { from: 1, to: 2, value: 2 },
+  ]);
+  const vertical = emptyBoard();
+  vertical[1] = 2;
+  vertical[9] = 2;
+  assert.deepEqual(slideBoard(vertical, 'down').transfers, [
+    { from: 9, to: 13, value: 2 },
+    { from: 1, to: 13, value: 2 },
+  ]);
+  assert.deepEqual(slideBoard(vertical, 'up').transfers, [
+    { from: 1, to: 1, value: 2 },
+    { from: 9, to: 1, value: 2 },
+  ]);
 });
 
 test('horizontal slide merges nearest the direction of travel without mutating the board', () => {

@@ -1,4 +1,4 @@
-import { emptyBoard, hasMove, slideBoard, spawnTile } from './board.js?v=1';
+import { emptyBoard, hasMove, slideBoard, spawnTile } from './board.js?v=2';
 
 export const TARGET = 2048;
 

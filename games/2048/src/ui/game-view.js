@@ -1,5 +1,8 @@
-import { SIZE } from '../domain/board.js?v=1';
+import { SIZE } from '../domain/board.js?v=2';
 import { swipeDirection } from './swipe.js?v=1';
+
+const SLIDE_MS = 150;
+const REACTION_MS = 155;
 
 const KEYS = {
   ArrowLeft: 'left',
@@ -48,6 +51,29 @@ export function createView(root, actions) {
     return cell;
   });
   let pointer = null;
+  let presentation = 0;
+  let movingTiles = [];
+  let animations = [];
+  let reactionTimer = null;
+  const motionLayer = root.createElement('div');
+  motionLayer.className = 'motion-layer';
+  motionLayer.setAttribute('aria-hidden', 'true');
+  board.append(motionLayer);
+
+  function removeMotion() {
+    for (const animation of animations) animation.cancel();
+    animations = [];
+    for (const tile of movingTiles) tile.remove();
+    movingTiles = [];
+    board.classList.remove('sliding');
+  }
+
+  function cancelPresentation() {
+    presentation++;
+    clearTimeout(reactionTimer);
+    reactionTimer = null;
+    removeMotion();
+  }
 
   root.addEventListener('keydown', (event) => {
     const direction = KEYS[event.key];
@@ -80,7 +106,7 @@ export function createView(root, actions) {
   bindActivation(root.querySelector('#again'), actions.restart);
   bindActivation(root.querySelector('#keep-playing'), actions.keepPlaying);
 
-  function render(view) {
+  function paint(view) {
     for (const [index, cell] of cells.entries()) {
       const tile = view.board[index];
       cell.textContent = tile || '';
@@ -107,5 +133,62 @@ export function createView(root, actions) {
     for (const button of controls) button.disabled = stopped;
   }
 
-  return { render };
+  function render(view) {
+    cancelPresentation();
+    paint(view);
+  }
+
+  function presentMove(view, transfers, done) {
+    cancelPresentation();
+    const token = presentation;
+    const reduceMotion = root.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || typeof cells[0].animate !== 'function') {
+      paint(view);
+      done();
+      return;
+    }
+
+    for (const cell of cells) cell.classList.remove('merged', 'spawned');
+    const bounds = board.getBoundingClientRect();
+    const positions = cells.map((cell) => cell.getBoundingClientRect());
+    for (const { from, to, value } of transfers) {
+      const source = positions[from];
+      const target = positions[to];
+      const tile = root.createElement('div');
+      tile.className = `motion-tile tile ${value > 2048 ? 'tile-super' : `tile-${value}`}`;
+      tile.dataset.from = from;
+      tile.dataset.to = to;
+      tile.textContent = value;
+      Object.assign(tile.style, {
+        left: `${source.left - bounds.left}px`,
+        top: `${source.top - bounds.top}px`,
+        width: `${source.width}px`,
+        height: `${source.height}px`,
+      });
+      motionLayer.append(tile);
+      movingTiles.push(tile);
+      const dx = target.left - source.left;
+      const dy = target.top - source.top;
+      animations.push(
+        tile.animate(
+          [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${dx}px, ${dy}px)` }],
+          { duration: SLIDE_MS, easing: 'cubic-bezier(0.2, 0.65, 0.25, 1)', fill: 'forwards' },
+        ),
+      );
+    }
+    board.classList.add('sliding');
+    Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      if (token !== presentation) return;
+      removeMotion();
+      paint(view);
+      // Finish the merge/new-tile reaction before starting the next buffered gesture.
+      reactionTimer = setTimeout(() => {
+        if (token !== presentation) return;
+        reactionTimer = null;
+        done();
+      }, REACTION_MS);
+    });
+  }
+
+  return { render, presentMove };
 }

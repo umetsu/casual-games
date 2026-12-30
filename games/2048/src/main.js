@@ -1,5 +1,5 @@
-import { createController } from './application/controller.js?v=1';
-import { createView } from './ui/game-view.js?v=2';
+import { createController } from './application/controller.js?v=2';
+import { createView } from './ui/game-view.js?v=3';
 
 const BEST_KEY = '2048-best-v1';
 
@@ -26,6 +26,7 @@ const controller = createController({
   readBest,
   writeBest,
   render: (model) => view.render(model),
+  presentMove: (model, transfers, done) => view.presentMove(model, transfers, done),
 });
 view = createView(document, controller);
 controller.start();
