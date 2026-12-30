@@ -74,6 +74,12 @@ metal(payout, 0.035, 1660, 0.28, 0.065);
 metal(payout, 0.11, 2190, 0.24, 0.09);
 pluck(payout, 88, 0.12, 0.28, 0.09, 0.17, 0.2);
 
+const jackpot = new Float64Array(Math.round(0.8 * rate));
+for (const [index, frequency] of [1160, 1510, 1930, 2480, 2930].entries()) {
+  metal(jackpot, index * 0.095, frequency, 0.24, 0.12);
+}
+metal(jackpot, 0.41, 3650, 0.22, 0.18);
+
 function encode(samples) {
   const bytes = Buffer.alloc(44 + samples.length * 2);
   bytes.write('RIFF', 0);
@@ -104,4 +110,5 @@ await Promise.all([
   writeFile(new URL('cabinet-v1.wav', folder), encode(music)),
   writeFile(new URL('drop-v1.wav', folder), encode(drop)),
   writeFile(new URL('payout-v1.wav', folder), encode(payout)),
+  writeFile(new URL('jackpot-v1.wav', folder), encode(jackpot)),
 ]);

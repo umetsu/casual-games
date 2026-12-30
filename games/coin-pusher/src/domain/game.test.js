@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   advanceGame,
+  awardBonus,
   canDrop,
   dropCoin,
   FALL_TIME,
@@ -10,6 +11,7 @@ import {
   tokenCount,
 } from './game.js';
 import { aimX, CYCLE, MAX_ANGLE, STEP } from './table.js';
+import { BONUS_MEDALS, BONUS_X } from './bonus.js';
 
 function advance(game, seconds) {
   for (let i = 0; i < Math.ceil(seconds / STEP); i++) game = advanceGame(game).game;
@@ -88,6 +90,31 @@ test('a minute of repeated insertions conserves unique tokens without deadlock',
   }
   assert.equal(drops, 120);
   assert.ok(game.score > 80);
-  assert.ok(game.hand > 15);
+  assert.ok(game.hand > 0);
   assert.equal(game.finished, false);
+});
+
+test('only a completed pocket recovery is eligible, and its bonus increases tokens once', () => {
+  const initial = {
+    ...newGame(),
+    coins: [],
+    falling: [
+      { id: 0, x: BONUS_X, age: FALL_TIME - STEP / 2 },
+      { id: 1, x: 30, age: FALL_TIME - STEP / 2 },
+    ],
+  };
+  const result = advanceGame(initial);
+  assert.equal(result.paid, 2);
+  assert.equal(result.bonusChances, 1);
+  assert.equal(advanceGame(result.game).bonusChances, 0);
+  const missed = awardBonus(result.game, [0.1]);
+  assert.equal(missed.game, result.game);
+  const won = awardBonus(result.game, [0.09]);
+  assert.equal(won.bonus, BONUS_MEDALS);
+  assert.equal(won.game.score, 2 + BONUS_MEDALS);
+  assert.equal(won.game.hand, INITIAL_HAND + 2 + BONUS_MEDALS);
+  assert.equal(won.game.bonusTotal, BONUS_MEDALS);
+  assert.equal(tokenCount(won.game), tokenCount(initial) + BONUS_MEDALS);
+  assert.equal(result.game.bonusTotal, 0);
+  assert.equal(newGame().bonusTotal, 0);
 });

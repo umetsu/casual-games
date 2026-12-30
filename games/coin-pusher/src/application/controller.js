@@ -1,4 +1,4 @@
-import { advanceGame, canDrop, dropCoin, newGame } from '../domain/game.js?v=2';
+import { advanceGame, awardBonus, canDrop, dropCoin, newGame } from '../domain/game.js?v=3';
 import { pusherFront, STEP, validAngle } from '../domain/table.js?v=2';
 
 export function createController({ random, readBest, writeBest, render, playSound, requestFrame }) {
@@ -7,6 +7,8 @@ export function createController({ random, readBest, writeBest, render, playSoun
   let angle = 0;
   let recentPaid = 0;
   let lastPaid = -10;
+  let recentBonus = 0;
+  let lastBonus = -10;
   let lastSound = -10;
   let frameHandle = null;
   let lastTime = null;
@@ -20,6 +22,7 @@ export function createController({ random, readBest, writeBest, render, playSoun
       front: pusherFront(game.time),
       ready: canDrop(game),
       recentPaid: game.time - lastPaid < 1.2 ? recentPaid : 0,
+      recentBonus: game.time - lastBonus < 3 ? recentBonus : 0,
     });
   }
 
@@ -34,16 +37,25 @@ export function createController({ random, readBest, writeBest, render, playSoun
     accumulator += Math.min(0.1, Math.max(0, (timestamp - lastTime) / 1000));
     lastTime = timestamp;
     let paid = 0;
+    let bonus = 0;
     while (accumulator >= STEP && !game.finished) {
       const result = advanceGame(game);
-      game = result.game;
+      const samples = Array.from({ length: result.bonusChances }, () => random());
+      const awarded = awardBonus(result.game, samples);
+      game = awarded.game;
       paid += result.paid;
+      bonus += awarded.bonus;
       accumulator -= STEP;
+    }
+    if (bonus) {
+      recentBonus = game.time - lastBonus < 3 ? recentBonus + bonus : bonus;
+      lastBonus = game.time;
+      playSound('jackpot');
     }
     if (paid) {
       recentPaid = game.time - lastPaid < 0.35 ? recentPaid + paid : paid;
       lastPaid = game.time;
-      if (game.time - lastSound >= 0.18) {
+      if (!bonus && game.time - lastSound >= 0.18) {
         playSound('payout');
         lastSound = game.time;
       }
@@ -79,8 +91,8 @@ export function createController({ random, readBest, writeBest, render, playSoun
   function restart() {
     game = newGame();
     angle = 0;
-    lastPaid = lastSound = -10;
-    recentPaid = 0;
+    lastPaid = lastSound = lastBonus = -10;
+    recentPaid = recentBonus = 0;
     lastTime = null;
     accumulator = 0;
     display();

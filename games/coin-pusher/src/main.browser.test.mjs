@@ -19,7 +19,7 @@ try {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript(() => {
-      Math.random = () => 0.5;
+      Math.random = () => (window.forceJackpot ? 0 : 0.5);
     });
     await page.goto(server.url);
     await page.getByRole('link', { name: /コインプッシャー/ }).click();
@@ -39,8 +39,8 @@ try {
         );
       });
     const count = await tokenCount();
-    assert.equal(count, initialId + 32);
-    assert.equal(await page.locator('#hand').innerText(), '32');
+    assert.equal(count, initialId + 20);
+    assert.equal(await page.locator('#hand').innerText(), '20');
     assert.equal(await page.locator('#score').innerText(), '0');
     const controls = await page.locator('.controls').boundingBox();
     assert.ok(controls.y + controls.height <= viewport.height);
@@ -71,8 +71,9 @@ try {
     await page.waitForFunction(() => Number(document.querySelector('#aim').value) > 5);
     assert.equal(await board.getAttribute('data-next-id'), String(initialId));
     const angle = Number(await board.getAttribute('data-angle'));
-    assert.ok(angle < 25);
-    assert.equal(await page.locator('#angle-value').innerText(), '+' + angle + '°');
+    assert.ok(angle < -5 && angle >= -25);
+    assert.equal(await page.locator('#aim').inputValue(), String(-angle));
+    assert.equal(await page.locator('#angle-value').innerText(), angle + '°');
 
     await page.evaluate(() => {
       const canvas = document.querySelector('#board');
@@ -119,7 +120,7 @@ try {
         Number(document.querySelector('#hand').textContent),
       ];
     });
-    assert.equal(scores[1], 31 + scores[0]);
+    assert.equal(scores[1], 19 + scores[0]);
     assert.match(await page.locator('#status').innerText(), /回収/);
     const music = page.locator('[data-sound="cabinet"]');
     assert.match(await music.getAttribute('src'), /cabinet-v1\.wav$/);
@@ -128,9 +129,7 @@ try {
     const slider = page.locator('#aim');
     await slider.focus();
     await page.keyboard.press('Home');
-    await page.waitForFunction(
-      () => Number(document.querySelector('#board').dataset.angle) === -25,
-    );
+    await page.waitForFunction(() => Number(document.querySelector('#board').dataset.angle) === 25);
     if (mobile) await page.locator('#drop').tap();
     else await page.locator('#drop').click();
     await page.waitForFunction((id) => {
@@ -138,6 +137,42 @@ try {
     }, initialId);
     assert.equal(await slider.inputValue(), '-25');
     assert.equal(await tokenCount(), count);
+
+    // Start afresh, then deterministically hit a successful pocket draw.
+    await page.locator('#settings > summary').click();
+    await page.locator('#restart').click();
+    await page.waitForFunction((id) => {
+      return Number(document.querySelector('#board').dataset.nextId) === id;
+    }, initialId);
+    await page.evaluate(() => {
+      window.forceJackpot = true;
+    });
+    if (mobile) await page.locator('#drop').tap();
+    else await page.locator('#drop').click();
+    await page.waitForFunction(
+      () => Number(document.querySelector('#board').dataset.bonusTotal) > 0,
+    );
+    const jackpot = await page.evaluate(() => {
+      const { tableCoins, incoming, falling, bonusTotal } =
+        document.querySelector('#board').dataset;
+      return {
+        bonus: Number(bonusTotal),
+        tokens:
+          Number(tableCoins) +
+          Number(incoming) +
+          Number(falling) +
+          Number(document.querySelector('#hand').textContent),
+      };
+    });
+    assert.ok(jackpot.bonus >= 20 && jackpot.bonus % 20 === 0);
+    assert.equal(jackpot.tokens, count + jackpot.bonus);
+    assert.match(await page.locator('#status').innerText(), /JACKPOT/);
+    await page.waitForFunction(
+      () => document.querySelector('[data-sound="jackpot"]').currentTime > 0,
+    );
+    await page.evaluate(() => {
+      window.forceJackpot = false;
+    });
 
     if (process.env.COIN_SCREENSHOT_PATH && mobile)
       await page.screenshot({ path: process.env.COIN_SCREENSHOT_PATH, fullPage: true });
@@ -156,7 +191,7 @@ try {
     await page.waitForFunction(() => document.querySelector('#board').dataset.ready === 'true');
     assert.ok(Number(await page.locator('#best').innerText()) >= best);
     assert.equal(await page.locator('#score').innerText(), '0');
-    assert.equal(await page.locator('#hand').innerText(), '32');
+    assert.equal(await page.locator('#hand').innerText(), '20');
     await page.locator('#settings > summary').click();
     assert.equal(await page.locator('#bgm-toggle').getAttribute('aria-pressed'), 'false');
     assert.equal(await page.locator('#se-toggle').getAttribute('aria-pressed'), 'false');
@@ -172,7 +207,7 @@ try {
     await page.waitForFunction((id) => {
       return Number(document.querySelector('#board').dataset.nextId) === id;
     }, initialId);
-    assert.equal(await page.locator('#hand').innerText(), '32');
+    assert.equal(await page.locator('#hand').innerText(), '20');
     assert.equal(await page.locator('#score').innerText(), '0');
     assert.equal(await tokenCount(), count);
     assert.equal(

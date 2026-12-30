@@ -1,3 +1,4 @@
+import { bonusMedals, isBonusPocket } from './bonus.js?v=1';
 import {
   advanceTable,
   aimX,
@@ -9,7 +10,7 @@ import {
   validAngle,
 } from './table.js?v=2';
 
-export const INITIAL_HAND = 32;
+export const INITIAL_HAND = 20;
 export const DROP_TIME = 0.27;
 export const FALL_TIME = 0.38;
 const DROP_INTERVAL = 0.16;
@@ -22,6 +23,7 @@ export function newGame() {
     falling: [],
     hand: INITIAL_HAND,
     score: 0,
+    bonusTotal: 0,
     nextId: coins.length,
     time: 0,
     nextDrop: 0,
@@ -54,7 +56,7 @@ export function dropCoin(game, angle, sample) {
 }
 
 export function advanceGame(game, dt = STEP) {
-  if (game.finished) return { game, paid: 0, landed: 0 };
+  if (game.finished) return { game, paid: 0, landed: 0, bonusChances: 0 };
   const time = game.time + dt;
   const incoming = [];
   const landed = [];
@@ -66,10 +68,13 @@ export function advanceGame(game, dt = STEP) {
   const table = advanceTable([...game.coins, ...landed], game.time, dt);
   const falling = [];
   let paid = 0;
+  let bonusChances = 0;
   for (const coin of game.falling) {
     const next = { ...coin, age: coin.age + dt };
-    if (next.age >= FALL_TIME) paid++;
-    else falling.push(next);
+    if (next.age >= FALL_TIME) {
+      paid++;
+      if (isBonusPocket(next.x)) bonusChances++;
+    } else falling.push(next);
   }
   for (const coin of table.escaped) falling.push({ id: coin.id, x: coin.x, age: 0 });
 
@@ -88,7 +93,22 @@ export function advanceGame(game, dt = STEP) {
       finished,
     },
     paid,
+    bonusChances,
     landed: landed.length,
+  };
+}
+
+export function awardBonus(game, samples) {
+  const bonus = bonusMedals(samples);
+  if (!bonus) return { game, bonus };
+  return {
+    game: {
+      ...game,
+      hand: game.hand + bonus,
+      score: game.score + bonus,
+      bonusTotal: game.bonusTotal + bonus,
+    },
+    bonus,
   };
 }
 

@@ -59,9 +59,12 @@
   width: 100%;
   aspect-ratio: 320 / 346;
   border-radius: 15px;
-  cursor: pointer;
+  cursor: grab;
   touch-action: none;
   box-shadow: 0 5px 0 #0d2b25;
+}
+.cabinet:active {
+  cursor: grabbing;
 }
 .cabinet:focus-visible {
   outline: 3px solid #ffe2a4;
@@ -80,6 +83,10 @@
   font-size: 0.9rem;
   min-height: 1.4em;
   margin: 0;
+}
+.status.jackpot {
+  color: #fff4b9;
+  text-shadow: 0 0 10px #f2b942;
 }
 .aim-control {
   display: grid;

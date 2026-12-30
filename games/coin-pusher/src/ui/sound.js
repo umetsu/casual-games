@@ -16,7 +16,11 @@ export function createSound(root) {
     return element;
   }
   const music = audio('cabinet', 0.46, true);
-  const effects = { drop: audio('drop', 0.52), payout: audio('payout', 0.58) };
+  const effects = {
+    drop: audio('drop', 0.52),
+    payout: audio('payout', 0.58),
+    jackpot: audio('jackpot', 0.58),
+  };
   const toggle = root.querySelector('#bgm-toggle');
   const status = root.querySelector('#sound-status');
 

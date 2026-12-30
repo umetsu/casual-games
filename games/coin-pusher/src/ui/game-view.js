@@ -1,5 +1,5 @@
-import { aimAngle, MAX_ANGLE } from '../domain/table.js?v=2';
-import { createCabinet, SCENE_WIDTH } from './cabinet.js?v=2';
+import { MAX_ANGLE } from '../domain/table.js?v=2';
+import { createCabinet } from './cabinet.js?v=3';
 
 function bindActivation(button, activate) {
   let pointer = null;
@@ -51,32 +51,36 @@ export function createView(root, actions) {
     actions.drop(selected);
   }
 
+  function clampAngle(angle) {
+    return Math.min(MAX_ANGLE, Math.max(-MAX_ANGLE, angle));
+  }
+
   function aimAt(clientX) {
-    const rect = canvas.getBoundingClientRect();
-    const x = ((clientX - rect.left) / rect.width) * SCENE_WIDTH - 10;
-    actions.select(aimAngle(x));
+    const width = canvas.getBoundingClientRect().width;
+    const rotation = Math.round(((clientX - pointer.startX) / width) * 2 * MAX_ANGLE);
+    // The handle rotates around the pivot, opposite the muzzle.
+    actions.select(clampAngle(pointer.angle - rotation));
   }
 
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || pointer !== null || settings.open || aim.disabled) return;
-    pointer = event.pointerId;
-    canvas.setPointerCapture(pointer);
-    aimAt(event.clientX);
+    pointer = { id: event.pointerId, startX: event.clientX, angle: selected };
+    canvas.setPointerCapture(pointer.id);
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (pointer === event.pointerId) aimAt(event.clientX);
+    if (pointer?.id === event.pointerId) aimAt(event.clientX);
   });
   canvas.addEventListener('pointerup', (event) => {
-    if (pointer !== event.pointerId) return;
+    if (pointer?.id !== event.pointerId) return;
     aimAt(event.clientX);
     pointer = null;
   });
   const cancel = (event) => {
-    if (pointer === event.pointerId) pointer = null;
+    if (pointer?.id === event.pointerId) pointer = null;
   };
   canvas.addEventListener('pointercancel', cancel);
   canvas.addEventListener('lostpointercapture', cancel);
-  aim.addEventListener('input', () => actions.select(Number(aim.value)));
+  aim.addEventListener('input', () => actions.select(-Number(aim.value)));
   bindActivation(root.querySelector('#drop'), () => drop());
   bindActivation(root.querySelector('#restart'), () => {
     settings.open = false;
@@ -89,8 +93,8 @@ export function createView(root, actions) {
     if (event.target === aim) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      const offset = event.key === 'ArrowLeft' ? -5 : 5;
-      actions.select(Math.min(MAX_ANGLE, Math.max(-MAX_ANGLE, selected + offset)));
+      const offset = event.key === 'ArrowLeft' ? 5 : -5;
+      actions.select(clampAngle(selected + offset));
     }
     if (
       (event.key === ' ' || event.key === 'Enter') &&
@@ -108,19 +112,26 @@ export function createView(root, actions) {
 
   function render(model) {
     selected = model.angle;
-    aim.value = String(selected);
+    aim.value = String(-selected);
+    aim.setAttribute(
+      'aria-valuetext',
+      (selected > 0 ? '右' : selected < 0 ? '左' : '中央') + Math.abs(selected) + '度',
+    );
     setText(angleLabel, (selected > 0 ? '+' : '') + selected + '°');
     setText(hand, model.hand);
     setText(score, model.score);
     setText(best, model.best);
     setText(
       status,
-      model.recentPaid
-        ? '+' + model.recentPaid + '枚 回収！'
-        : model.hand
-          ? 'ドラッグで狙いを調整'
-          : '最後の回収を待っています…',
+      model.recentBonus
+        ? '★ JACKPOT +' + model.recentBonus + '枚！'
+        : model.recentPaid
+          ? '+' + model.recentPaid + '枚 回収！'
+          : model.hand
+            ? 'ドラッグで狙いを調整'
+            : '最後の回収を待っています…',
     );
+    status.classList.toggle('jackpot', model.recentBonus > 0);
     aim.disabled = model.finished || model.hand === 0;
     root.querySelector('#drop').disabled = model.finished || model.hand === 0;
     root.querySelector('#finish').hidden = !model.finished;
@@ -129,6 +140,7 @@ export function createView(root, actions) {
     canvas.dataset.ready = String(model.ready);
     canvas.dataset.pusher = model.front.toFixed(2);
     canvas.dataset.angle = model.angle;
+    canvas.dataset.bonusTotal = model.bonusTotal;
     const upper = model.coins.find((coin) => coin.onPusher);
     canvas.dataset.ridingY = upper ? upper.y.toFixed(2) : '';
     canvas.dataset.tableCoins = model.coins.length;

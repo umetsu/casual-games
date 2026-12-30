@@ -1,4 +1,5 @@
-import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=2';
+import { BONUS_RADIUS, BONUS_X } from '../domain/bonus.js?v=1';
+import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=3';
 import {
   aimX,
   DROP_Y,
@@ -137,6 +138,22 @@ export function createCabinet(root, canvas) {
       }
     }
 
+    // The visible golden pocket matches the domain's recovery interval.
+    const pocketY = LIP + OFFSET;
+    round(
+      ctx,
+      BONUS_X + OFFSET - BONUS_RADIUS,
+      pocketY - 4,
+      2 * BONUS_RADIUS,
+      13,
+      4,
+      model.recentBonus ? '#fff3bd' : '#d8a84d',
+    );
+    ctx.fillStyle = '#533b19';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.fillText('★', BONUS_X + OFFSET - 16, pocketY + 6);
+    ctx.fillText('★', BONUS_X + OFFSET + 16, pocketY + 6);
+
     // The real launch direction, from the fixed chute to the selected landing point.
     const targetX = aimX(model.angle) + OFFSET;
     const targetY = DROP_Y + OFFSET;
@@ -156,8 +173,13 @@ export function createCabinet(root, canvas) {
     ctx.stroke();
     ctx.translate(startX, startY);
     ctx.rotate(Math.PI + (model.angle * Math.PI) / 180);
-    round(ctx, -7, -7, 14, 21, 5, '#e6c077');
-    round(ctx, -4, 4, 8, 9, 3, '#84622e');
+    // A straight tube pivots around its centre: its grip and muzzle point oppositely.
+    round(ctx, -6, -20, 12, 39, 5, '#b68e53');
+    round(ctx, -7, 4, 14, 17, 4, '#e6c077');
+    round(ctx, -4, 13, 8, 5, 2, '#533b19');
+    round(ctx, -10, -23, 20, 12, 5, '#f3d494');
+    circle(ctx, 0, 0, 7, '#705636');
+    circle(ctx, 0, 0, 3, '#f3d494');
     ctx.restore();
     for (const item of model.incoming) {
       const progress = Math.min(1, item.age / DROP_TIME);
@@ -176,11 +198,7 @@ export function createCabinet(root, canvas) {
     }
     ctx.fillStyle = model.recentPaid ? '#ffe3a4' : '#a6bcb0';
     ctx.font = 'bold 12px system-ui, sans-serif';
-    ctx.fillText(
-      model.recentPaid ? '+' + model.recentPaid + ' 枚' : '回収トレー',
-      SCENE_WIDTH / 2,
-      333,
-    );
+    ctx.fillText(model.recentPaid ? '+' + model.recentPaid + ' 枚' : '回収トレー', 247, 333);
   }
 
   return { draw };
