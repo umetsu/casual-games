@@ -1,13 +1,52 @@
-# Casual Games development rules
+# Casual Games: AI・開発者向けルール
 
-- This repository is a monorepo. Each game lives under `games/<game-id>/`.
-- `develop` is the development branch. Direct pushes and ordinary merges are allowed.
-- `main` is production. Only promote commits that have passed local rule tests and browser verification. Direct pushes are allowed after verification; prefer a regular merge from develop.
-- Never rebase, squash, amend published commits, force-push, or otherwise rewrite Git history.
-- Verify the actual game entry point in a browser, including mobile layout, before promoting to main.
-- GitHub Pages publishes production at the project root and the development preview under `/preview/`. Never copy unverified develop changes into the production root.
-- Use relative URLs so games work in both locations and local hosting. Do not commit credentials or user data.
+この指示はリポジトリ全体に適用する。個別ゲームの設計や追加の制約は各ゲームのドキュメントを参照する。
 
-- When changing game JS or CSS, bump its version query in HTML and for changed imported modules so GitHub Pages browser caching cannot mix old and new releases. Version audio filenames when changing their contents.
-- Use Oxlint and Oxfmt. Run `npm run check` and `npm run test:browser` before release.
-- Colocate tests beside the source under each game (e.g. `rules.test.js`, `game.browser.test.mjs`). Keep benchmark scripts next to the code being measured. Do not publish test or benchmark files in Pages artifacts.
+## 設計原則
+
+- SOLID の **S（単一責任）と O（開放閉鎖）** を特に重視する。ファイルを短くすること自体ではなく、変更する理由が同じ処理をまとめ、高凝集・疎結合にする。
+- ドメインモデルを先に抽出し、ゲーム内の用語（盤面、手、手番、対戦、勝敗など）で命名する。責務の曖昧な汎用 `rules`、`utils`、`manager` 等へ安易に処理を集約しない。モデルを1つ抽出するたびにファイルを作る必要もない。
+- 拡張点は実際に変わるもの（CPUの戦略、難易度、表示など）に設ける。新しい戦略や表示を追加するとき、既存の安定したドメインモデルをできるだけ変更せずに済むようにする。将来を想像しただけの過剰な抽象化は避ける。
+- クラス構文・継承は、必要性が具体的になるまでは使用しない。まず関数と普通のデータオブジェクトで表現する。
+- ドメインロジックは入力から結果を返す純粋関数を優先し、入力の状態を直接変更しない。日付、タイマー、乱数、DOM、音声、外部I/Oへの依存をドメインに持ち込まない。必要な外部依存は呼び出し側から渡す。
+
+## 責務の分離
+
+- **domain**: ゲーム固有の不変条件、状態、合法手、勝敗を表現する。UIや人間/CPUの実装を知らない。
+- **application**: 対戦の進行や設定、相手の戦略、アニメーションの進行を調整する。状態遷移の計算と、タイマー・音声等の副作用の実行は分離できる形にする。
+- **ui**: 状態を表示し、ユーザー操作を通知する。ゲームロジックを再実装しない。
+- **entry point**: 各モジュールの組み合わせと依存の注入を担当し、ゲームルールを置かない。
+- 依存の向きは UI/entry point → application → domain を基本とする。domain から上位層を参照しない。
+
+## テスト容易性・変更容易性
+
+- テストは対象コードの隣に置く（例: `board.js` と `board.test.js`、`main.js` と `main.browser.test.mjs`）。ゲーム横断の補助コードは共通の scripts 等へ置く。
+- 純粋関数をユニットテスト中心に検証し、正常系だけでなく境界条件・不正入力・不変条件を確認する。乱数や時計を使う処理は決定的に検証できるようにする。
+- ブラウザテストでは実際のエントリーポイントから操作し、実装の初期化や表示状態を待ってから操作・検証する。固定時間待ちに頼らず、ページの観測可能な条件を待つ。
+- 挙動を変えないリファクタリングでは、既存テストの期待値を維持する。既存のゲームルールやUIを変更する場合は、意図した変更としてテストを更新する。
+- モバイル・PC双方のブラウザで動作確認する。できなかった検証は明示する。
+
+## 開発ツール
+
+- Linter は Oxlint、Formatter は Oxfmt を使用する。依存は lockfile で固定し、ESLint/Prettier を無断で追加しない。
+- `npm run lint`、`npm run format`、`npm run format:check` を利用する。CIでは `npm run check`（lint・format check・ユニットテスト）と `npm run test:browser` を実行する。
+- ベンチマークは測定対象の隣に置く。Pages の配信成果物にはテスト・ベンチマークを含めない。
+
+## ゲームとUI
+
+- モノレポとして `games/<game-id>/` にゲーム単位でまとめる。必要になるまで共通化しすぎない。
+- ゲームページではタイトルとプレイ領域を優先し、設定やルール説明は必要時だけ開けるようにする。意味のない装飾文は増やさない。
+- モバイルの操作性・アクセシビリティを考慮する。音声は個別に切り替えられるようにし、ブラウザの自動再生制限を回避せず従う。
+- ゲームの HTML、CSS、JS の相対 URL を使う。変更したアセットの参照にはバージョンを付け、キャッシュで新旧ファイルが混在しても初期化が壊れないようにする。音源を変更した場合はファイル名を更新する。
+
+## Git・公開
+
+- `develop`: 開発用。通常の merge・直接 push を許可する。
+- `main`: 本番用。ローカルのテストとブラウザ動作確認を完了した変更のみ通常の merge・直接 push を許可する。開発版向けの依頼は、検証・公開先を区別して扱う。
+- rebase、squash、force push、公開済みコミットの amend 等、Git履歴の改変を行わない。
+- GitHub Pages は、本番をルート、開発版を `/preview/` に配置する。本番の配信内容は main 由来のものだけにする。公開後は実際の公開先を確認する。
+- 認証情報やユーザーの個人データをコミット・公開しない。
+
+## 個別ゲーム
+
+- マンカラ: [ドメインモデルと構成案](docs/mancala-design.md)。構成案は合意後に段階的に実装する。
