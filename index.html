@@ -84,6 +84,45 @@
       .block-mini .blue {
         background: #80b8d9;
       }
+      .number-preview {
+        background: #735d43;
+      }
+      .number-mini {
+        width: min(100%, 210px);
+        justify-self: center;
+        background: #344d45;
+        border-radius: 16px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        padding: 10px;
+      }
+      .number-mini span {
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        border-radius: 5px;
+        background: #50675b;
+        color: #243b31;
+        font-size: 0.8rem;
+        font-weight: 800;
+      }
+      .number-mini .two {
+        background: #f2e8d3;
+      }
+      .number-mini .four {
+        background: #d3e6c8;
+      }
+      .number-mini .eight {
+        background: #f2d391;
+      }
+      .number-mini .sixteen {
+        background: #f1b075;
+      }
+      .number-mini .large {
+        background: #51988a;
+        color: #fffdf4;
+      }
       .preview:hover {
         background: #245144;
       }
@@ -153,7 +192,7 @@
       <header>CASUAL GAMES <span id="environment"></span></header>
       <h1>ちょっと、<br />ひと遊び。</h1>
       <p>ブラウザで楽しめる、シンプルなゲームを集めました。</p>
-      <h2>ゲーム一覧 <small>02</small></h2>
+      <h2>ゲーム一覧 <small>03</small></h2>
       <a class="preview" href="./games/mancala/"
         ><div>
           <div class="tag">TABLETOP / 01</div>
@@ -250,6 +289,32 @@
           <span></span>
           <span></span>
           <span></span>
+        </div>
+      </a>
+      <a class="preview number-preview" href="./games/2048/">
+        <div>
+          <div class="tag">PUZZLE / 03</div>
+          <h3>2048</h3>
+          <p>同じ数字を重ねて、2048を目指そう。</p>
+          <span class="play">遊ぶ →</span>
+        </div>
+        <div class="number-mini" aria-hidden="true">
+          <span class="two">2</span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span class="four">4</span>
+          <span class="two">2</span>
+          <span></span>
+          <span></span>
+          <span class="eight">8</span>
+          <span class="four">4</span>
+          <span class="two">2</span>
+          <span></span>
+          <span class="large">128</span>
+          <span class="sixteen">16</span>
+          <span class="eight">8</span>
+          <span class="four">4</span>
         </div>
       </a>
     </main>
