@@ -35,6 +35,7 @@ try {
     await page.goto(url);
     assert.equal(await page.getByRole('link', { name: /マンカラ/ }).isVisible(), true);
     await page.goto(url + '/games/mancala/');
+    await page.locator('button.pit').first().waitFor({ state: 'visible' });
     assert.equal(await page.locator('#test-sound').count(), 0);
     assert.equal(await page.locator('#settings').evaluate((el) => el.open), false);
     assert.equal(await page.locator('#mode').isHidden(), true);
