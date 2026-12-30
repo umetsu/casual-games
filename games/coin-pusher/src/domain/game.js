@@ -10,7 +10,7 @@ import {
   validAngle,
 } from './table.js?v=3';
 
-export const INITIAL_HAND = 20;
+export const INITIAL_HAND = 25;
 export const DROP_TIME = 0.27;
 export const FALL_TIME = 0.38;
 const DROP_INTERVAL = 0.16;

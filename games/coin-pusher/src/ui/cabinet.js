@@ -1,5 +1,5 @@
 import { BONUS_RADIUS, BONUS_X } from '../domain/bonus.js?v=2';
-import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=4';
+import { DROP_TIME, FALL_TIME } from '../domain/game.js?v=5';
 import {
   aimX,
   DROP_Y,

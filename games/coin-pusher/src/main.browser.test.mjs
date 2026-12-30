@@ -39,10 +39,10 @@ try {
         );
       });
     const count = await tokenCount();
-    assert.equal(count, initialId + 20);
+    assert.equal(count, initialId + 25);
     assert.ok(Number(await board.getAttribute('data-stacked')) > 0);
     assert.equal(await board.getAttribute('data-stack-level'), '2');
-    assert.equal(await page.locator('#hand').innerText(), '20');
+    assert.equal(await page.locator('#hand').innerText(), '25');
     assert.equal(await page.locator('#score').innerText(), '0');
     const controls = await page.locator('.controls').boundingBox();
     assert.ok(controls.y + controls.height <= viewport.height);
@@ -122,7 +122,7 @@ try {
         Number(document.querySelector('#hand').textContent),
       ];
     });
-    assert.equal(scores[1], 19 + scores[0]);
+    assert.equal(scores[1], 24 + scores[0]);
     assert.match(await page.locator('#status').innerText(), /回収/);
     const music = page.locator('[data-sound="cabinet"]');
     assert.match(await music.getAttribute('src'), /cabinet-v1\.wav$/);
@@ -193,7 +193,7 @@ try {
     await page.waitForFunction(() => document.querySelector('#board').dataset.ready === 'true');
     assert.ok(Number(await page.locator('#best').innerText()) >= best);
     assert.equal(await page.locator('#score').innerText(), '0');
-    assert.equal(await page.locator('#hand').innerText(), '20');
+    assert.equal(await page.locator('#hand').innerText(), '25');
     await page.locator('#settings > summary').click();
     assert.equal(await page.locator('#bgm-toggle').getAttribute('aria-pressed'), 'false');
     assert.equal(await page.locator('#se-toggle').getAttribute('aria-pressed'), 'false');
@@ -209,7 +209,7 @@ try {
     await page.waitForFunction((id) => {
       return Number(document.querySelector('#board').dataset.nextId) === id;
     }, initialId);
-    assert.equal(await page.locator('#hand').innerText(), '20');
+    assert.equal(await page.locator('#hand').innerText(), '25');
     assert.equal(await page.locator('#score').innerText(), '0');
     assert.equal(await tokenCount(), count);
     assert.equal(

@@ -1,6 +1,6 @@
 import { stackLayer } from '../domain/stack.js?v=1';
 import { MAX_ANGLE } from '../domain/table.js?v=3';
-import { createCabinet } from './cabinet.js?v=4';
+import { createCabinet } from './cabinet.js?v=5';
 
 function bindActivation(button, activate) {
   let pointer = null;
