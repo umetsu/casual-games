@@ -4,11 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.js",
+    "test": "node --test \"games/**/*.test.js\"",
     "dev": "python3 -m http.server 8000",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node --test \"games/**/*.browser.test.mjs\"",
+    "benchmark:cpu": "node games/mancala/src/application/opponent/difficulty.benchmark.mjs",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix --deny-warnings",
+    "format": "oxfmt --write",
+    "format:check": "oxfmt --check",
+    "check": "npm run lint && npm run format:check && npm test"
   },
   "devDependencies": {
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "playwright": "1.62.1"
   }
 }

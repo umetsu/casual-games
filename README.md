@@ -4,13 +4,13 @@
 
 ## ゲーム
 
-- [マンカラ](games/mancala/) — カラハ方式、CPU 対戦・対面2人対戦。
+- [マンカラ](games/mancala/) — カラハ方式、CPU 対戦・対面2人対戦。CPUは3段階（やさしい: 1手先＋40%ランダム、ふつう: 3手先、むずかしい: 最大6手先・160ms目安）。石をまく速度を3段階で調整でき、効果音とオリジナルBGMは個別にオン・オフ可能です（BGMはページ表示時に自動再生を試み、ブラウザの制限がある場合は最初の操作で再生します）。
 
 ## 開発
 
 ```sh
 npm ci
-npm test
+npm run check
 npx playwright install chromium
 npm run test:browser
 npm run dev
@@ -18,6 +18,10 @@ npm run dev
 
 `http://localhost:8000/` を開くとゲーム一覧へアクセスできます。
 ブラウザ自動テストはゲーム開始、合法手、追加手番、CPU 対戦、対戦終了、リセット、モバイルレイアウトを確認します。
+
+CPUの難易度差は `npm run benchmark:cpu` で比較できます。24種類のランダムな序盤から先後を入れ替えて48局ずつ対戦し、勝敗・平均得点差・最大思考時間を出力します。
+
+音源の再生成は `python3 scripts/render-mancala-audio.py`（NumPy と FFmpeg が必要）です。オリジナルの合成音源を MP3 で配信します。
 
 ## Git / GitHub Pages
 
@@ -30,4 +34,14 @@ npm run dev
 
 ## ゲーム追加
 
-`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは `tests/` に追加してください。
+`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは対象ファイルと同じディレクトリに置いてください（例: `board.js` と `board.test.js`、`main.js` と `main.browser.test.mjs`）。
+
+## コード品質
+
+- `npm run lint`: Oxlint（JavaScriptの静的解析）
+- `npm run format`: Oxfmt（JavaScript、HTML、CSS、JSON、Markdown、YAMLの整形）
+- `npm run format:check`: 整形済みか確認
+- `npm run check`: lint、format check、ユニットテストをまとめて実行
+- `npm run test:browser`: コロケーションされたブラウザE2Eテストを実行
+
+すべてのゲームのテストはNodeのglobで自動発見し、GitHub ActionsのCIでもこれらを実行します。
