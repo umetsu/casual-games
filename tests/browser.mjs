@@ -9,7 +9,19 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  for(const viewport of [{width:390,height:844},{width:1200,height:800}]){
   const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{
+   window.audioStarted={noise:0,tone:0};
+   for(const [ctor,key] of [[window.AudioBufferSourceNode,'noise'],[window.OscillatorNode,'tone']]){
+     if(!ctor)continue;const native=ctor.prototype.start;
+     ctor.prototype.start=function(...args){window.audioStarted[key]++;return native.apply(this,args);};
+   }
+  });
   await page.goto(url);await page.getByRole('link',{name:/マンカラ/}).click();
+  assert.equal(await page.locator('#bgm').getAttribute('aria-pressed'),'true');
+  await page.locator('#bgm').click();assert.equal(await page.locator('#bgm').getAttribute('aria-pressed'),'false');
+  const tones=await page.evaluate(()=>window.audioStarted.tone);
+  await page.locator('#bgm').click();await page.waitForFunction(before=>window.audioStarted.tone>before,tones);
+  await page.locator('#bgm').click();
   await page.locator('#mode').selectOption('local');await page.locator('[data-pit="2"]').click();
   assert.equal(await page.locator('.board.animating').count(),1);
   assert.equal(await page.locator('[data-pit="2"] .count').innerText(),'0');
@@ -17,8 +29,12 @@ try{
   assert.equal(await page.locator('button.pit:enabled').count(),0);
   await page.waitForFunction(()=>document.querySelector('[data-pit="3"]').classList.contains('active-stone'));
   assert.equal(await page.locator('[data-pit="3"] .count').innerText(),'5');
+  await page.waitForFunction(()=>window.audioStarted.noise>0);
+  await page.locator('#sfx').click();assert.equal(await page.locator('#sfx').getAttribute('aria-pressed'),'false');
+  const noises=await page.evaluate(()=>window.audioStarted.noise);
   await page.locator('#speed').selectOption('fast');
   await page.waitForFunction(()=>!document.querySelector('.board').classList.contains('animating'));
+  assert.equal(await page.evaluate(()=>window.audioStarted.noise),noises);
   assert.equal(await page.locator('#score1').innerText(),'1');assert.match(await page.locator('#turn').innerText(),/プレイヤー1/);
   for(let i=0;i<300 && await page.locator('#finish').isHidden();i++){
    const choices=page.locator('button.pit:enabled');assert.ok(await choices.count());await choices.first().click();await page.waitForFunction(()=>!document.querySelector(".board").classList.contains("animating"));

@@ -1,5 +1,13 @@
-import {initial,legal,traceMove,cpuMove} from './rules.js';
+import {initial,legal,traceMove,cpuMove,store} from './rules.js';
+import {createSound} from './sound.js';
 const $ = id=>document.getElementById(id);
+const audio=createSound();
+function bindAudioToggle(id,label,callback){
+ const button=$(id);
+ button.addEventListener('click',()=>{const on=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(on));button.textContent=label+(on?' ON':' OFF');callback(on);});
+}
+bindAudioToggle('sfx','効果音',audio.setEffect);bindAudioToggle('bgm','BGM',audio.setMusic);
+document.addEventListener('click',()=>{void audio.unlock();});
 let state=initial(), mode='cpu', timer=null, generation=0, frame=null;
 const elements=new Map(), speeds={slow:420,normal:260,fast:90};
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -53,14 +61,15 @@ function render(){
 }
 async function play(i,computer=false){
  if(frame||state.over||(!computer&&mode==='cpu'&&state.turn===1)||!legal(state).includes(i))return;
+ if(!computer)void audio.unlock();
  const run=++generation, total=state.board[i], {steps,result}=traceMove(state,i);
  for(const step of steps){
    if(run!==generation)return;
-   frame={...step,source:i,total};render();
+   frame={...step,source:i,total};render();audio.sound(step.kind,step.target===store(state.turn));
    await delay(step.kind==='sow'?pace():Math.max(350,pace()*1.5));
  }
  if(run!==generation)return;
- frame=null;state=result;render();schedule();
+ frame=null;state=result;render();if(state.over)audio.sound('finish');schedule();
 }
 function schedule(){
  clearTimeout(timer);
