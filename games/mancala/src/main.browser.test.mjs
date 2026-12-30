@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { serveTestSite } from '../../scripts/test-server.mjs';
+import { serveTestSite } from '../../../scripts/test-server.mjs';
 const server = await serveTestSite();
 let browser;
 try {

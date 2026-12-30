@@ -4,7 +4,7 @@ import numpy as np
 import subprocess, tempfile, wave
 
 RATE=22050
-OUT=Path(__file__).resolve().parents[1]/"games/mancala/audio"
+OUT=Path(__file__).resolve().parents[1]/"games/mancala/assets/audio"
 OUT.mkdir(exist_ok=True)
 rng=np.random.default_rng(1903)
 def add(dst,start,signal):

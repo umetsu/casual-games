@@ -1,6 +1,7 @@
 // Paired openings control for the first-move and board-state advantage.
 // Each result is evidence for this sample, not a guaranteed human win rate.
-import { initial, legal, move, cpuMove } from './rules.js';
+import { createMatch, legalMoves, playMove } from '../../domain/match.js';
+import { chooseOpponentMove } from './difficulty.js';
 let seed = 125101;
 const rng = () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -8,10 +9,10 @@ const rng = () => {
 };
 const openings = [];
 for (let n = 0; n < 24; n++) {
-  let s = initial();
+  let s = createMatch();
   for (let i = 0; i < 4 && !s.over; i++) {
-    const a = legal(s);
-    s = move(s, a[Math.floor(rng() * a.length)]);
+    const a = legalMoves(s);
+    s = playMove(s, a[Math.floor(rng() * a.length)]).match;
   }
   openings.push(s);
 }
@@ -29,9 +30,12 @@ for (const [a, b] of [
       let s = opening;
       for (let i = 0; !s.over && i < 300; i++) {
         const start = performance.now(),
-          choice = cpuMove(s, s.turn === side ? a : b, { rng });
+          choice = chooseOpponentMove(s, s.turn === side ? a : b, {
+            random: rng,
+            now: () => performance.now(),
+          });
         maxMs = Math.max(maxMs, performance.now() - start);
-        s = move(s, choice);
+        s = playMove(s, choice).match;
       }
       if (!s.over) throw Error('game did not end');
       if (s.winner === side) wins++;

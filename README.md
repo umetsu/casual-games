@@ -34,7 +34,7 @@ CPUの難易度差は `npm run benchmark:cpu` で比較できます。24種類�
 
 ## ゲーム追加
 
-`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは対象ファイルと同じディレクトリに置いてください（例: `rules.js` と `rules.test.js`、`game.js` と `game.browser.test.mjs`）。
+`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは対象ファイルと同じディレクトリに置いてください（例: `board.js` と `board.test.js`、`main.js` と `main.browser.test.mjs`）。
 
 ## コード品質
 

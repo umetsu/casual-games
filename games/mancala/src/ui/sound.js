@@ -12,7 +12,7 @@ export function createSound() {
   };
   const makeAudio = (name, volume, loop = false) => {
     const el = document.createElement('audio');
-    el.src = new URL('./audio/' + name + '-v1.mp3', import.meta.url).href;
+    el.src = new URL('../../assets/audio/' + name + '-v1.mp3', import.meta.url).href;
     el.preload = 'auto';
     el.volume = volume;
     el.loop = loop;

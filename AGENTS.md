@@ -49,4 +49,4 @@
 
 ## 個別ゲーム
 
-- マンカラ: [ドメインモデルと構成案](docs/mancala-design.md)。構成案は合意後に段階的に実装する。
+- マンカラ: `games/mancala/src/` の domain（盤面・一手・石まき・獲得・対戦・終局）と application（進行・CPU戦略）、ui（表示・音声）を参照する。

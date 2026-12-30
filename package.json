@@ -7,7 +7,7 @@
     "test": "node --test \"games/**/*.test.js\"",
     "dev": "python3 -m http.server 8000",
     "test:browser": "node --test \"games/**/*.browser.test.mjs\"",
-    "benchmark:cpu": "node games/mancala/rules.benchmark.mjs",
+    "benchmark:cpu": "node games/mancala/src/application/opponent/difficulty.benchmark.mjs",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix --deny-warnings",
     "format": "oxfmt --write",
