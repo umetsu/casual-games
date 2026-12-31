@@ -41,14 +41,25 @@ jobs:
           npm run check
           npx playwright install --with-deps chromium
           npm run test:browser
+      - name: Build development assets when a build script exists
+        working-directory: development
+        run: |
+          if node -e 'process.exit(require("./package.json").scripts?.build ? 0 : 1)'; then
+            npm ci
+            npm run build
+          fi
       - name: Assemble independently sourced production and preview
         run: |
           mkdir -p site/preview
-          cp production/index.html site/
-          cp -r production/games site/
-          cp development/index.html site/preview/
-          cp -r development/games site/preview/
-          find site -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.benchmark.mjs' \) -delete
+          production_root=production
+          development_root=development
+          if [ -f production/dist/index.html ]; then production_root=production/dist; fi
+          if [ -f development/dist/index.html ]; then development_root=development/dist; fi
+          cp "$production_root/index.html" site/
+          cp -r "$production_root/games" site/
+          cp "$development_root/index.html" site/preview/
+          cp -r "$development_root/games" site/preview/
+          find site -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test-helper.js' -o -name '*.benchmark.mjs' -o -name '*.benchmark.js' \) -delete
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
