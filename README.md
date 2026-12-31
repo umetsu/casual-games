@@ -1,6 +1,6 @@
 # Casual Games
 
-ブラウザで遊べるカジュアルゲームのモノレポです。サーバーやネイティブのゲームエンジンは不要です。
+ブラウザで遊べるカジュアルゲームのモノレポです。サーバーやネイティブのゲームエンジンは不要です。ソースコードは TypeScript（strict）で管理し、ビルド済みの静的ファイルを GitHub Pages に公開します。
 
 ## ゲーム
 
@@ -14,6 +14,8 @@
 
 ## 開発
 
+Node.js 24 以上が必要です。
+
 ```sh
 npm ci
 npm run check
@@ -22,7 +24,7 @@ npm run test:browser
 npm run dev
 ```
 
-`http://localhost:8000/` を開くとゲーム一覧へアクセスできます。
+`npm run build` で `dist/` を生成します。`npm run dev` はその成果物を配信し、`http://localhost:8000/` からアクセスできます。ソースを変更したら再ビルドしてください。生成された JS はコミットしません。
 ブラウザ自動テストはゲーム開始、合法手、追加手番、CPU 対戦、対戦終了、リセット、モバイルレイアウトを確認します。
 
 CPUの難易度差は `npm run benchmark:cpu` で比較できます。24種類のランダムな序盤から先後を入れ替えて48局ずつ対戦し、勝敗・平均得点差・最大思考時間を出力します。
@@ -40,14 +42,18 @@ CPUの難易度差は `npm run benchmark:cpu` で比較できます。24種類�
 
 ## ゲーム追加
 
-`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは対象ファイルと同じディレクトリに置いてください（例: `board.js` と `board.test.js`、`main.js` と `main.browser.test.mjs`）。
+`games/<game-id>/` に独立した静的ゲームを置き、トップページにリンクを追加します。相対URLを使い、テストは対象ファイルと同じディレクトリに置いてください（例: `board.ts` と `board.test.ts`、`main.ts` と `main.browser.test.mts`）。
 
 ## コード品質
 
-- `npm run lint`: Oxlint（JavaScriptの静的解析）
-- `npm run format`: Oxfmt（JavaScript、HTML、CSS、JSON、Markdown、YAMLの整形）
+- `npm run lint`: Oxlint（TypeScriptの静的解析と型チェック回避の禁止）
+- `npm run format`: Oxfmt（TypeScript、HTML、CSS、JSON、Markdown、YAMLの整形）
 - `npm run format:check`: 整形済みか確認
-- `npm run check`: lint、format check、ユニットテストをまとめて実行
+- `npm run typecheck`: TypeScriptコンパイラのstrict型チェック（出力なし）
+- `npm run build`: JavaScriptと静的アセットを `dist/` に生成
+- `npm run check`: lint、format check、型チェック、ユニットテストをまとめて実行
 - `npm run test:browser`: コロケーションされたブラウザE2Eテストを実行
 
 すべてのゲームのテストはNodeのglobで自動発見し、GitHub ActionsのCIでもこれらを実行します。
+
+型エラーは型の定義・絞り込み・境界検証で解消します。any や型チェック抑制コメント・未検証の型アサーションは使用しません。
