@@ -67,7 +67,7 @@ function run(config: string, extra: string[] = []) {
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
-/** Parse the stable TLC plain-text state format emitted by the pinned checker. */
+/** 固定バージョンの検査器が出力する TLC のプレーンテキスト形式の状態を読み取る。 */
 function parseStates(output: string): State[] {
   return output
     .split(/^State \d+:.*$/m)
@@ -169,10 +169,10 @@ function key(state: State) {
   ]);
 }
 
-/** Translate real playMove(record: true) events into the model's phases.
- * No rule implementation is called from the TLA+ model itself.
- * Pickup/Sow snapshots come from events; capture/finish snapshots come from
- * the actual event/Match returned by the implementation.
+/** 実コードの playMove(record: true) のイベントをモデルの段階に対応づける。
+ * TLA+ モデル自体は実装のルール関数を呼び出さない。
+ * 石の取り出し・石まきはイベント、横取り・終局は実際のイベントと
+ * 実装が返した Match の盤面から状態を取得する。
  */
 function observedMove(match: Match, pit: number): { match: Match; states: State[] } {
   assert.ok(legalMoves(match).includes(pit), 'Counterexample must select legal pits');
@@ -229,10 +229,10 @@ function observedMove(match: Match, pit: number): { match: Match; states: State[
   return { match: result.match, states };
 }
 
-/** Enumerate every legal continuation from the reachable full-board fixture.
- * Collapse only equivalent decision states (board, turn, over), because the
- * next legal move never consults previous animation/last-move metadata.
- * Every incoming move's snapshots are still included in the comparison.
+/** 実際に到達できる標準盤面から、すべての合法手を順に展開する。
+ * 次の合法手は前のアニメーションや一手の情報に依存しないため、
+ * 盤面・手番・終局状態が等しい次の手の選択状態だけを重複排除する。
+ * 各手の途中・完了時の状態はすべて照合対象に含める。
  */
 function actualReachable() {
   const states = new Set<string>([key(initial(start))]);

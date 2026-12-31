@@ -14,12 +14,12 @@
 
 ## 開発
 
-Node.js 24 以上が必要です。
+Node.js 26.15.1（LTS）と npm 12.2.3 を使用します（`.node-version` と `package.json` に固定）。
 
 ```sh
 npm ci
 npm run check
-npx playwright install chromium
+npm run browser:install
 npm run test:browser
 npm run dev
 ```

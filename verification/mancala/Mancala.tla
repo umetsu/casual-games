@@ -3,8 +3,8 @@ EXTENDS Integers, Sequences, FiniteSets
 
 CONSTANTS Pits, StartBoard, StartTurn, Fault
 
-(* Positions are one-based: side 0 pits, store 0, side 1 pits, store 1.
-   Fault is "none" for the model, or one of the deliberately damaged actions. *)
+(* 位置番号は1始まり。プレイヤー0の穴、ストア0、プレイヤー1の穴、ストア1の順。
+   Fault は通常版では "none"、陽性対照では意図的に壊すルールを指定する。 *)
 Size == 2 * (Pits + 1)
 Players == {0, 1}
 Store(p) == (p + 1) * (Pits + 1)
@@ -13,8 +13,8 @@ Other(p) == 1 - p
 Opposite(i) == Size - i
 
 SmallStart == <<2, 2, 0, 2, 2, 0>>
-(* Reachable standard-board snapshot; the real replay script verifies its
-   50 legal preceding moves from the ordinary 48-stone initial position. *)
+(* 標準盤面から実際に到達できる終盤の盤面。
+   照合スクリプトは通常の48石の初期状態から50回の合法手を再生して確かめる。 *)
 FullStart == <<0, 0, 0, 1, 2, 0, 23, 1, 1, 1, 1, 0, 0, 18>>
 
 RECURSIVE Total(_)
@@ -40,7 +40,7 @@ vars == <<board, turn, phase, hand, actor, cursor,
           beforeCapture, afterCapture, lastEmpty, captured,
           completed, extra, winner>>
 
-(* -2 means no winner yet, -1 means a draw. *)
+(* -2 は未決着、-1 は引き分けを表す。 *)
 Init ==
     /\ board = StartBoard
     /\ turn = StartTurn
@@ -56,7 +56,7 @@ Init ==
     /\ extra = FALSE
     /\ winner = -2
 
-(* board.ts: availablePits; match.ts: legalMoves; sowing.ts: pickup *)
+(* board.ts の availablePits、match.ts の legalMoves、sowing.ts の石の取り出しに対応する。 *)
 Pick(i) ==
     /\ phase = "ready"
     /\ i \in OwnPits(turn)
@@ -74,8 +74,8 @@ Pick(i) ==
     /\ extra' = FALSE
     /\ UNCHANGED <<turn, winner>>
 
-(* sowing.ts: one stone at a time, never the opponent's store.
-   Observe whether the landing pit was empty BEFORE the final stone. *)
+(* sowing.ts に対応する。相手のストアを飛ばし、石を1個ずつまく。
+   最後の石をまく直前に、その穴が空だったかを記録する。 *)
 Sow ==
     /\ phase = "sowing"
     /\ hand > 0
@@ -92,8 +92,8 @@ Sow ==
           /\ lastEmpty' = IF hand = 1 THEN board[target] = 0 ELSE lastEmpty
     /\ UNCHANGED <<turn, actor, afterCapture, captured, completed, extra, winner>>
 
-(* capture.ts: use the post-sowing count and eligible opposite pit.
-   The separate invariant below uses the recorded pre-landing fact instead. *)
+(* capture.ts に対応する。石をまいた後の個数と向かいの穴を使って横取りを判定する。
+   下の不変条件では、代わりに石をまく直前に記録した空穴の情報を使う。 *)
 ResolveCapture ==
     /\ phase = "capture"
     /\ LET eligible ==
@@ -115,7 +115,7 @@ ResolveCapture ==
     /\ UNCHANGED <<turn, hand, actor, cursor, beforeCapture, lastEmpty,
                    completed, extra, winner>>
 
-(* result.ts: sweep the remaining stones; match.ts: decide the next turn. *)
+(* result.ts の残石回収と、match.ts の次の手番の決定に対応する。 *)
 Continue ==
     /\ phase = "settle"
     /\ (~EmptySide(board) \/ Fault = "finish")
@@ -145,12 +145,12 @@ Finish ==
 Done == /\ phase = "done" /\ UNCHANGED vars
 Next == (\E i \in 1..Size : Pick(i)) \/ Sow \/ ResolveCapture \/ Continue \/ Finish \/ Done
 
-(* A: count the stones still in hand, including pickup and every sowing step. *)
+(* A：石を取り出した直後も、1個ずつまく途中も、手元に残っている石を数える。 *)
 StoneConservation == Total(board) + hand = InitialTotal
 Nonnegative == /\ board \in [1..Size -> Nat] /\ hand \in Nat
 
-(* B: independently inspect the post-capture snapshot, not the transition's
-   terminal flag, and check the completed move including the sweep and winner. *)
+(* B：遷移側の終了判定をそのまま使わず、横取り直後の盤面から独立に判定する。
+   一手の終了時に、残石の回収と勝者を含めた結果を検査する。 *)
 TurnAndEnd ==
     IF completed /\ phase \in {"ready", "done"}
     THEN
@@ -169,8 +169,8 @@ TurnAndEnd ==
            /\ turn = IF cursor = Store(actor) THEN actor ELSE Other(actor)
     ELSE TRUE
 
-(* C: read the fact recorded before landing; compare every cell to the
-   pre-capture snapshot and require the precise transfer, or no transfer. *)
+(* C：最後の石をまく直前の記録を使う。横取り前後の全マスを比較し、
+   条件を満たせば正確な移動、満たさなければ移動しないことを要求する。 *)
 CaptureCorrect ==
     IF phase = "settle" \/ completed
     THEN

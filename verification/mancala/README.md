@@ -25,7 +25,7 @@ TLA+ は1始まりの位置番号、実コードは0始まりの配列インデ�
 
 ## 3. 通常版の結果
 
-2026-12-31 JST、Node.js 24.24.0、TLA-ts 0.0.37、1 worker の幅優先探索（浅い手順から順に探索）で実施した。上限で打ち切る制約を設けていない。
+2026-12-31 JST、Node.js 26.15.1 LTS、TLA-ts 0.0.37、1 worker の幅優先探索（浅い手順から順に探索）で実施した。上限で打ち切る制約を設けていない。
 
 | モデル                  | 初期状態                                     | 生成状態 / 異なる到達状態 | 探索深さ | 結果                        |
 | ----------------------- | -------------------------------------------- | ------------------------- | -------- | --------------------------- |
@@ -78,7 +78,7 @@ TLA+ は1始まりの位置番号、実コードは0始まりの配列インデ�
 
 ## 7. 再実行方法
 
-リポジトリルートで Node.js 24 以上を使う。
+リポジトリルートで Node.js 26.15.1 LTS（`.node-version`）と npm 12.2.3 を使う。
 
 ```sh
 npm ci
@@ -105,5 +105,26 @@ npm run verify:mancala:bridge:fault:capture
 - devDependency に `"tla": "0.0.37"` を完全固定（上限・下限の範囲指定なし）。`package-lock.json` に解決済みバージョンと integrity（内容検証用のハッシュ）を記録。追加された推移依存も lockfile 固定。
 - 導入後、`npm ci` で再現。実行は npm script 内のローカル `tla` または `node_modules/tla/dist/cli.js` のみ。外部取得を伴う npx・自動更新・audit fix は使用しない。
 - 2026-12-31 09:49 JST、`npm audit --json` 終了コード0、報告された脆弱性は **0件**（info/low/moderate/high/critical 全0）。これは当時の既知脆弱性データベースに基づく確認であり、依存関係に未知の問題が絶対にないという保証ではない。
-- TLA-ts の推移依存が別の TypeScript の tsc を提供し、npm の bin リンクと競合した。そのため既存の typecheck は従来の固定版 TypeScript 5.9.3 を直接呼ぶよう変更した。型チェック設定やバージョンは緩めていない。
+- TLA-ts の推移依存が別の TypeScript の tsc を提供し、npm の bin リンクと競合した。そのためtypecheck はルートの固定版 TypeScript を直接呼ぶよう変更した。その後、ユーザーの環境更新依頼により TypeScript 7.1.2 へ更新し、Node の型を tsconfig に明示した。strict や型回避禁止は維持した。
 - 将来のバージョン変更は手動で行う。脆弱性が検出された場合は勝手に更新せず、対応方針を確認する。
+
+## 9. 開発環境の更新（2026-12-31 JST）
+
+直接依存の安定版を npm レジストリで確認し、最新安定版を完全固定した。Node.js は [公式リリース](https://nodejs.org/en/download) の最新 LTS を選択した（v27 は Alpha のため対象外）。
+
+| 対象        | 更新前  | 更新後                         |
+| ----------- | ------- | ------------------------------ |
+| Node.js     | 24.24.0 | 26.15.1 LTS                    |
+| npm         | 11.21.3 | 12.2.3                         |
+| TypeScript  | 5.9.3   | 7.1.2                          |
+| @types/node | 24.19.5 | 26.6.12                        |
+| Playwright  | 1.62.1  | 1.66.1                         |
+| Oxlint      | 1.100.0 | 1.100.0（既に最新）            |
+| Oxfmt       | 0.85.0  | 0.85.0（既に最新）             |
+| TLA-ts      | 0.0.37  | 0.0.37（指定固定版、かつ最新） |
+
+- 公式 Node.js Linux バイナリの SHA-256 を公式 SHASUMS256.txt と照合して、固定した実行環境で npm ci・型チェック・全モデル検査を再実行。123状態・200状態・16件の陽性対照は同じ結果だった。
+- 更新後の `npm audit --json` は終了コード0、すべての重大度で脆弱性0件（解決済み依存70件）。CI にも `npm audit` を追加したが、自動修正・自動更新は行わない。
+- GitHub Actions も公式最新リリースのコミット SHA に固定: [checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1)、[setup-node v7.2.0](https://github.com/actions/setup-node/releases/tag/v7.2.0)、[configure-pages v6.0.0](https://github.com/actions/configure-pages/releases/tag/v6.0.0)、[upload-pages-artifact v5.0.1](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.1)、[deploy-pages v5.0.1](https://github.com/actions/deploy-pages/releases/tag/v5.0.1)。
+- PR の CI で Node.js・npm・Playwright の固定版を検証する。Pages のデプロイワークフロー変更も同じ PR に含めるが、デフォルトブランチは直接変更しない。旧ワークフローの Node.js 24.24.0 / npm 11.21.3 でも、更新後の lockfile の npm ci とプレビュー用ビルドが成功した（engines の警告あり）。
+- npm audit は npm 依存の既知脆弱性を調べたもので、OS・Node.js・GitHub Actions・ブラウザの全脆弱性や未知の脆弱性がないことまで保証する検査ではない。

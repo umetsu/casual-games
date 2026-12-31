@@ -28,6 +28,9 @@
 
 ## 開発ツール
 
+- コードやモデル内のコメントは日本語を基本とする。識別子・API名は原文を保持する。
+- Node.js・npm・直接依存・GitHub Actions を固定し、更新時に安定版と既知の脆弱性を確認する。TLA-ts は明示承認なしに固定版を変えない。
+
 - ゲーム本体・ユニットテスト・ブラウザテスト・Nodeスクリプトは TypeScript で記述する。 `tsconfig.json` の `strict: true` を維持する。
 - 不足している型はドメインの型・判別可能なユニオン・境界の実行時検証で表現する。 `any`、`as any`、型アサーションによる無理な変換、非nullアサーション、`@ts-ignore`・`@ts-nocheck` などの型チェック回避を禁止する。設定を緩めて通すことも禁止する。
 - `npm run typecheck` と Oxlint の型回避禁止ルールを CI の `npm run check` で必須にする。依存は完全固定し、lockfile をコミットする。
