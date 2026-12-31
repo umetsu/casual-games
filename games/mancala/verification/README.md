@@ -104,7 +104,7 @@ npm run verify:mancala -- --model bridge --fault capture
 - 導入後、`npm ci` で再現。実行は npm script 内のローカル `node_modules/tla/dist/cli.js` のみ。外部取得を伴う npx・自動更新・audit fix は使用しない。
 - 2026-12-31 09:49 JST、`npm audit --json` 終了コード0、報告された脆弱性は **0件**（info/low/moderate/high/critical 全0）。これは当時の既知脆弱性データベースに基づく確認であり、依存関係に未知の問題が絶対にないという保証ではない。
 - TLA-ts の推移依存が別の TypeScript の tsc を提供し、npm の bin リンクと競合した。そのためtypecheck はルートの固定版 TypeScript を直接呼ぶよう変更した。その後、ユーザーの環境更新依頼により TypeScript 7.1.2 へ更新し、Node の型を tsconfig に明示した。strict や型回避禁止は維持した。
-- 将来のバージョン変更は手動で行う。脆弱性が検出された場合は勝手に更新せず、対応方針を確認する。
+- TLA-ts も最新安定版への手動更新を許可する。更新時は package.json・lockfile・照合スクリプトのバージョン確認を揃え、監査・全モデル検査・陽性対照を再実行する。脆弱性が検出された場合は対応方針を確認し、自動更新は行わない。
 
 ## 9. 開発環境の更新（2026-12-31 JST）
 
