@@ -14,12 +14,12 @@
 
 ## 開発
 
-Node.js 24 以上が必要です。
+Node.js 26.15.1（LTS）と npm 12.2.3 を使用します（`.node-version` と `package.json` に固定）。
 
 ```sh
 npm ci
 npm run check
-npx playwright install chromium
+npm run browser:install
 npm run test:browser
 npm run dev
 ```
@@ -57,3 +57,7 @@ CPUの難易度差は `npm run benchmark:cpu` で比較できます。24種類�
 すべてのゲームのテストはNodeのglobで自動発見し、GitHub ActionsのCIでもこれらを実行します。
 
 型エラーは型の定義・絞り込み・境界検証で解消します。any や型チェック抑制コメント・未検証の型アサーションは使用しません。
+
+## マンカラのモデル検査
+
+`npm ci` の後に `npm run verify:mancala` を実行すると、縮小モデル・実盤面の終盤モデル、意図的に壊した版の反例、実コードとの照合を再実行できます。対象条件・限界・個別コマンドは [検証レポート](games/mancala/verification/README.md) を参照してください。
