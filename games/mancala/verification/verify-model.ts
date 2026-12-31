@@ -33,14 +33,24 @@ const prefix = [
 const fixture: Board = [0, 0, 0, 1, 2, 0, 23, 1, 1, 1, 1, 0, 0, 18];
 const sum = (board: Board) => board.reduce((total, value) => total + value, 0);
 
-const start = prefix.reduce((match, pit) => {
-  assert.ok(legalMoves(match).includes(pit), '初期盤面を再現する手順は合法でなければならない');
-  return playMove(match, pit).match;
-}, createMatch());
-assert.deepEqual(start.board, fixture);
-assert.equal(start.turn, 0);
-assert.equal(start.over, false);
-assert.equal(sum(fixture), 48);
+function replayStart(picks: readonly number[], board: Board, turn: Player): Match {
+  const match = picks.reduce((current, pit) => {
+    assert.ok(legalMoves(current).includes(pit), '初期盤面を再現する手順は合法でなければならない');
+    return playMove(current, pit).match;
+  }, createMatch());
+  assert.deepEqual(match.board, board, '合法手の再生で初期盤面が一致しない');
+  assert.equal(match.turn, turn);
+  assert.equal(match.over, false);
+  assert.equal(sum(board), 48);
+  return match;
+}
+
+const start = replayStart(prefix, fixture, 0);
+const drawPrefix = [
+  0, 8, 5, 10, 0, 11, 0, 12, 1, 7, 11, 12, 4, 9, 1, 11, 8, 5, 12, 1, 7, 3, 11, 8, 0, 12, 4, 11, 2,
+  10, 2, 8, 5, 9, 4, 1, 8, 5, 11, 4, 10, 0, 12, 0, 11, 3,
+];
+const drawStart = replayStart(drawPrefix, [0, 3, 3, 0, 2, 0, 16, 0, 0, 0, 0, 0, 1, 23], 1);
 
 const root = process.cwd();
 const checker = join(root, 'node_modules', 'tla', 'dist', 'cli.js');
@@ -134,7 +144,7 @@ function parseStates(output: string): State[] {
     });
 }
 
-function initial(match: Match): State {
+function initial(match: Match, startBoard: Board): State {
   return {
     board: match.board,
     turn: match.turn,
@@ -142,8 +152,8 @@ function initial(match: Match): State {
     hand: 0,
     actor: match.turn,
     cursor: 0,
-    beforeCapture: fixture,
-    afterCapture: fixture,
+    beforeCapture: startBoard,
+    afterCapture: startBoard,
     lastEmpty: false,
     captured: 0,
     completed: false,
@@ -175,21 +185,25 @@ function key(state: State) {
  * 石の取り出し・石まきはイベント、横取り・終局は実際のイベントと
  * 実装が返した Match の盤面から状態を取得する。
  */
-function observedMove(match: Match, pit: number): { match: Match; states: State[] } {
+function observedMove(
+  match: Match,
+  pit: number,
+  startBoard: Board,
+): { match: Match; states: State[] } {
   assert.ok(legalMoves(match).includes(pit), '反例は合法な穴を選択しなければならない');
   const result = playMove(match, pit, { record: true });
   const states: State[] = [];
-  let last = initial(match);
+  let last = initial(match, startBoard);
   for (const event of result.events) {
     if (event.kind === 'pickup' || event.kind === 'sow') {
       const final = event.kind === 'sow' && event.remaining === 0;
       const state: State = {
-        ...initial(match),
+        ...initial(match, startBoard),
         phase: final ? 'capture' : 'sowing',
         board: event.board,
         hand: event.remaining,
         cursor: event.target + 1,
-        beforeCapture: final ? event.board : fixture,
+        beforeCapture: final ? event.board : startBoard,
         lastEmpty: final && last.board[event.target] === 0,
       };
       states.push(state);
@@ -235,24 +249,29 @@ function observedMove(match: Match, pit: number): { match: Match; states: State[
  * 盤面・手番・終局状態が等しい次の手の選択状態だけを重複排除する。
  * 各手の途中・完了時の状態はすべて照合対象に含める。
  */
-function actualReachable() {
-  const states = new Set<string>([key(initial(start))]);
-  const queue = [start];
+function actualReachable(initialMatch: Match) {
+  const startBoard = initialMatch.board;
+  const states = new Set<string>([key(initial(initialMatch, startBoard))]);
+  const queue = [initialMatch];
   const decisions = new Set<string>();
   let transitions = 0;
+  let maxPicked = 0;
+  const winners = new Set<ModelWinner>();
   for (let i = 0; i < queue.length; i++) {
     const match = queue[i];
     const decision = JSON.stringify([match.board, match.turn, match.over]);
     if (decisions.has(decision)) continue;
     decisions.add(decision);
+    if (match.over && match.winner !== null) winners.add(match.winner);
     for (const pit of legalMoves(match)) {
-      const move = observedMove(match, pit);
+      maxPicked = Math.max(maxPicked, match.board[pit]);
+      const move = observedMove(match, pit, startBoard);
       transitions++;
       for (const state of move.states) states.add(key(state));
       queue.push(move.match);
     }
   }
-  return { states, decisions: decisions.size, transitions };
+  return { states, decisions: decisions.size, transitions, maxPicked, winners };
 }
 
 const faults = [
@@ -289,29 +308,39 @@ function verifySmall() {
   );
 }
 
+function verifyBridge(initialMatch: Match, config: string, label: string, temp: string) {
+  const dump = join(temp, config);
+  const normal = run(config, ['-dump', dump]);
+  assert.equal(normal.status, 0, normal.output);
+  assert.ok(normal.output.includes('Model checking completed. No error has been found.'));
+  const model = new Set(parseStates(readFileSync(dump + '.dump', 'utf8')).map(key));
+  const actual = actualReachable(initialMatch);
+  const modelOnly = [...model].filter((state) => !actual.states.has(state));
+  const codeOnly = [...actual.states].filter((state) => !model.has(state));
+  assert.deepEqual(modelOnly, [], '実コードに存在しないモデルの状態');
+  assert.deepEqual(codeOnly, [], 'モデルに存在しない実コードの状態');
+  console.log(
+    label + ':',
+    JSON.stringify({
+      モデル状態数: model.size,
+      実コード状態数: actual.states.size,
+      手の選択状態数: actual.decisions,
+      合法手遷移数: actual.transitions,
+      一手の最大石数: actual.maxPicked,
+      終局の勝者: [...actual.winners],
+    }),
+  );
+
+  return actual;
+}
+
 function verifyAll() {
   verifySmall();
   const temp = mkdtempSync(join(tmpdir(), 'mancala-model-'));
   try {
-    const dump = join(temp, 'reachable');
-    const normal = run('Bridge.cfg', ['-dump', dump]);
-    assert.equal(normal.status, 0, normal.output);
-    assert.ok(normal.output.includes('Model checking completed. No error has been found.'));
-    const model = new Set(parseStates(readFileSync(dump + '.dump', 'utf8')).map(key));
-    const actual = actualReachable();
-    const modelOnly = [...model].filter((state) => !actual.states.has(state));
-    const codeOnly = [...actual.states].filter((state) => !model.has(state));
-    assert.deepEqual(modelOnly, [], '実コードに存在しないモデルの状態');
-    assert.deepEqual(codeOnly, [], 'モデルに存在しない実コードの状態');
-    console.log(
-      '実盤面終盤モデル:',
-      JSON.stringify({
-        モデル状態数: model.size,
-        実コード状態数: actual.states.size,
-        手の選択状態数: actual.decisions,
-        合法手遷移数: actual.transitions,
-      }),
-    );
+    const actual = verifyBridge(start, 'Bridge.cfg', '実盤面終盤モデル', temp);
+    const draw = verifyBridge(drawStart, 'Draw.cfg', '引き分け実盤面モデル', temp);
+    assert.ok(draw.winners.has(-1), '引き分け終局の状態が検証範囲に含まれていない');
 
     for (const fault of faults) {
       const reduced = verifyFault('Fault-' + fault.name + '.cfg', fault.invariant);
@@ -321,9 +350,9 @@ function verifyAll() {
       );
       assert.ok(picks.length > 0);
       let match = start;
-      const observed: State[] = [initial(start)];
+      const observed: State[] = [initial(start, start.board)];
       for (const pit of picks) {
-        const move = observedMove(match, pit);
+        const move = observedMove(match, pit, start.board);
         observed.push(...move.states);
         match = move.match;
       }
@@ -368,7 +397,7 @@ function verifyAll() {
     rmSync(temp, { recursive: true, force: true });
   }
   console.log(
-    '両モデルで8種類の意図した故障を検出し、実コードとの差は故障した遷移で初めて発生した。',
+    '縮小・実盤面終盤の両モデルで8種類の意図した故障を検出し、実コードとの差は故障した遷移で初めて発生した。',
   );
 }
 
@@ -385,10 +414,11 @@ function main() {
   const model = values.model;
   const faultName = values.fault;
   assert.ok(
-    model === 'small' || model === 'bridge',
-    '使用方法: npm run verify:mancala -- --model small|bridge [--fault 故障名]',
+    model === 'small' || model === 'bridge' || model === 'draw',
+    '使用方法: npm run verify:mancala -- --model small|bridge|draw [--fault 故障名]',
   );
   if (faultName !== undefined) {
+    assert.ok(model !== 'draw', '引き分けモデルは正常版のみ指定可能');
     const fault = faults.find(({ name }) => name === faultName);
     assert.ok(fault, '未定義の故障名: ' + faultName);
     const config = (model === 'small' ? 'Fault-' : 'Bridge-fault-') + fault.name + '.cfg';
@@ -397,7 +427,7 @@ function main() {
     console.log('意図した反例を検出: ' + fault.invariant);
     return;
   }
-  const config = model === 'small' ? 'Mancala.cfg' : 'Bridge.cfg';
+  const config = model === 'small' ? 'Mancala.cfg' : model === 'draw' ? 'Draw.cfg' : 'Bridge.cfg';
   const result = run(config);
   assert.equal(result.status, 0, result.output);
   assert.ok(result.output.includes('Model checking completed. No error has been found.'));
