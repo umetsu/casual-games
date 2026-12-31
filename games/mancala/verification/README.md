@@ -10,7 +10,7 @@
 | B: 追加手番・終局   | 片側の穴が空になれば残石を各ストアへ回収して終了し勝者が得点と一致し、それ以外では最後の石が自分のストアに入ったときだけ追加手番となる。 | playMove と settleResult の組み合わせでは、終局が追加手番より優先される。                    |
 | C: 横取り           | 横取りは最後の石が自分の空いていた穴に入り向かいに石がある場合に限り必ず発生し、その2穴の石だけが自分のストアへ移る。                    | capture の境界条件と移動先の誤りは勝敗に直結する。                                           |
 
-実装は [board.ts](../../games/mancala/src/domain/board.ts)、[sowing.ts](../../games/mancala/src/domain/sowing.ts)、[capture.ts](../../games/mancala/src/domain/capture.ts)、[move.ts](../../games/mancala/src/domain/move.ts)、[result.ts](../../games/mancala/src/domain/result.ts)、[match.ts](../../games/mancala/src/domain/match.ts) を参照した。ゲーム本体は一切変更していない。
+実装は [board.ts](../src/domain/board.ts)、[sowing.ts](../src/domain/sowing.ts)、[capture.ts](../src/domain/capture.ts)、[move.ts](../src/domain/move.ts)、[result.ts](../src/domain/result.ts)、[match.ts](../src/domain/match.ts) を参照した。ゲーム本体は一切変更していない。
 
 ## 2. モデルの読み方
 
@@ -61,7 +61,7 @@ TLA+ は1始まりの位置番号、実コードは0始まりの配列インデ�
 
 ## 5. 反例は実コードのバグか？
 
-[照合スクリプト](../../scripts/verify-mancala-model.ts) は、次のようにモデルと実装を区別している。
+[照合スクリプト](verify-model.ts) は、次のようにモデルと実装を区別している。
 
 - 50の合法手を通常初期盤面から `playMove` で再生し、実盤面終盤モデルの初期値が本当に到達可能かを確認。
 - その盤面から全合法手を展開（32種類の初期・手完了時の盤面／手番／終了状態（終局を含む）、46の合法手遷移）。`playMove(..., { record: true })` の各イベントをモデルの段階に対応づけ、盤面、手元、手番、横取り数、勝者等を含む状態を集める。TLA-ts の状態一覧（-dump）との集合の差が両方向とも空であることを確認した。**モデル200状態・実コード200状態、完全一致。**
@@ -84,26 +84,24 @@ TLA+ は1始まりの位置番号、実コードは0始まりの配列インデ�
 npm ci
 npm audit
 npm run verify:mancala
-npm run verify:mancala:bridge
-npm run verify:mancala:all
 npm run check
 ```
 
-`verify:mancala:all` は通常両モデル、状態集合の照合、8種類×2モデルの陽性対照、実盤面の反例再生をまとめて行う。陽性対照が**意図した条件の違反で終了コード12**になった場合のみ成功扱いにする。単にエラーが出た、構文エラーになった、というだけでは成功しない。CI の Game checks にもこのコマンドを追加した。
+`verify:mancala` は通常両モデル、状態集合の照合、8種類×2モデルの陽性対照、実盤面の反例再生をまとめて行う。陽性対照が**意図した条件の違反で終了コード12**になった場合のみ成功扱いにする。単にエラーが出た、構文エラーになった、というだけでは成功しない。CI の Game checks にもこのコマンドを追加した。
 
-反例の詳細を1件ずつ読みたい場合は、次を個別実行する。これらは意図的に終了コード12となる。
+反例の詳細を1件ずつ読みたい場合は、次を個別実行する。意図した不変条件違反と終了コード12を確認したうえで、反例の詳細を表示して成功扱いにする。
 
 ```sh
-npm run verify:mancala:fault:stone
-npm run verify:mancala:bridge:fault:capture
+npm run verify:mancala -- --model small --fault stone
+npm run verify:mancala -- --model bridge --fault capture
 ```
 
-`stone` の代わりに `negative` / `turn` / `finish` / `winner` / `capture` / `misscapture` / `credit` を指定できる。各状態の `board`、`hand`、`phase` を順に見ると、どの操作で条件が破れたか読める。生成されたトレースファイルは Git 管理しない。
+`stone` の代わりに `negative` / `turn` / `finish` / `winner` / `capture` / `misscapture` / `credit` を指定できる。各状態の `board`、`hand`、`phase` を順に見ると、どの操作で条件が破れたか読める。個別実行はモデル検査または反例の表示に限定し、実コードとの全状態照合・反例再生は引数なしの一括実行で行う。正常版の片方だけを検査する場合は `npm run verify:mancala -- --model small` または `npm run verify:mancala -- --model bridge`。生成されたトレースファイルは Git 管理しない。モデル・設定・照合スクリプト・レポートはマンカラ内に同居させ、検証用のコンパイル出力は `dist/verification/mancala/` に分離してゲーム配信に含めない。
 
 ## 8. 依存とセキュリティ
 
 - devDependency に `"tla": "0.0.37"` を完全固定（上限・下限の範囲指定なし）。`package-lock.json` に解決済みバージョンと integrity（内容検証用のハッシュ）を記録。追加された推移依存も lockfile 固定。
-- 導入後、`npm ci` で再現。実行は npm script 内のローカル `tla` または `node_modules/tla/dist/cli.js` のみ。外部取得を伴う npx・自動更新・audit fix は使用しない。
+- 導入後、`npm ci` で再現。実行は npm script 内のローカル `node_modules/tla/dist/cli.js` のみ。外部取得を伴う npx・自動更新・audit fix は使用しない。
 - 2026-12-31 09:49 JST、`npm audit --json` 終了コード0、報告された脆弱性は **0件**（info/low/moderate/high/critical 全0）。これは当時の既知脆弱性データベースに基づく確認であり、依存関係に未知の問題が絶対にないという保証ではない。
 - TLA-ts の推移依存が別の TypeScript の tsc を提供し、npm の bin リンクと競合した。そのためtypecheck はルートの固定版 TypeScript を直接呼ぶよう変更した。その後、ユーザーの環境更新依頼により TypeScript 7.1.2 へ更新し、Node の型を tsconfig に明示した。strict や型回避禁止は維持した。
 - 将来のバージョン変更は手動で行う。脆弱性が検出された場合は勝手に更新せず、対応方針を確認する。

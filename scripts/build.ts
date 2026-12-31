@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -26,22 +26,25 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 execFileSync(
   process.execPath,
-  [join(root, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'],
+  [join(root, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.build.json'],
   {
     cwd: root,
     stdio: 'inherit',
   },
 );
 
-// tsc emits JavaScript; keep the static structure and original audio alongside it.
+// tsc が生成した JavaScript とともに静的構造と音源を配置する。
 await cp(join(root, 'index.html'), join(dist, 'index.html'));
 await cp(join(root, 'games'), join(dist, 'games'), {
   recursive: true,
-  filter: (source) => !/\.[cm]?ts$/.test(source),
+  // 検証モデル・スクリプト・生成した反例はゲームの配信対象に含めない。
+  filter: (source) =>
+    !/\.[cm]?ts$/.test(source) &&
+    !relative(join(root, 'games'), source).split(sep).includes('verification'),
 });
 
-// A content-derived revision keeps every entry point, style and imported module
-// synchronized after Pages redeploys. TypeScript source imports stay resolvable.
+// 内容由来の識別子で Pages 再配信時の HTML・CSS・モジュールの新旧混在を防ぐ。
+// TypeScript のソース内の import は解決可能なまま維持する。
 const runtime = [join(dist, 'index.html'), ...(await filesUnder(join(dist, 'games')))].filter(
   (path) => !isTest(path),
 );
@@ -68,4 +71,4 @@ for (const path of runtime) {
     await writeFile(path, versioned);
   }
 }
-console.log('Built strict TypeScript and static assets: ' + version);
+console.log('厳格な型チェックと静的アセットのビルド完了: ' + version);

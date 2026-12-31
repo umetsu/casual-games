@@ -3,9 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Board, Player } from '../games/mancala/src/domain/board.js';
-import type { Match } from '../games/mancala/src/domain/match.js';
-import { createMatch, legalMoves, playMove } from '../games/mancala/src/domain/match.js';
+import { parseArgs } from 'node:util';
+import type { Board, Player } from '../src/domain/board.js';
+import type { Match } from '../src/domain/match.js';
+import { createMatch, legalMoves, playMove } from '../src/domain/match.js';
 
 type Phase = 'ready' | 'sowing' | 'capture' | 'settle' | 'done';
 type ModelWinner = -2 | -1 | Player;
@@ -33,7 +34,7 @@ const fixture: Board = [0, 0, 0, 1, 2, 0, 23, 1, 1, 1, 1, 0, 0, 18];
 const sum = (board: Board) => board.reduce((total, value) => total + value, 0);
 
 const start = prefix.reduce((match, pit) => {
-  assert.ok(legalMoves(match).includes(pit), 'Fixture prefix must be legal');
+  assert.ok(legalMoves(match).includes(pit), '初期盤面を再現する手順は合法でなければならない');
   return playMove(match, pit).match;
 }, createMatch());
 assert.deepEqual(start.board, fixture);
@@ -54,9 +55,9 @@ function run(config: string, extra: string[] = []) {
     process.execPath,
     [
       checker,
-      'verification/mancala/Mancala.tla',
+      'games/mancala/verification/Mancala.tla',
       '-config',
-      'verification/mancala/' + config,
+      'games/mancala/verification/' + config,
       '-workers',
       '1',
       ...extra,
@@ -80,12 +81,12 @@ function parseStates(output: string): State[] {
       }
       const field = (name: string) => {
         const value = fields.get(name);
-        if (value === undefined) throw new Error('Missing model field: ' + name);
+        if (value === undefined) throw new Error('モデルの項目が不足しています: ' + name);
         return value;
       };
       const integer = (name: string) => {
         const value = Number(field(name));
-        assert.ok(Number.isInteger(value), name + ' must be integer');
+        assert.ok(Number.isInteger(value), name + ' は整数でなければならない');
         return value;
       };
       const bool = (name: string) => {
@@ -175,7 +176,7 @@ function key(state: State) {
  * 実装が返した Match の盤面から状態を取得する。
  */
 function observedMove(match: Match, pit: number): { match: Match; states: State[] } {
-  assert.ok(legalMoves(match).includes(pit), 'Counterexample must select legal pits');
+  assert.ok(legalMoves(match).includes(pit), '反例は合法な穴を選択しなければならない');
   const result = playMove(match, pit, { record: true });
   const states: State[] = [];
   let last = initial(match);
@@ -195,7 +196,7 @@ function observedMove(match: Match, pit: number): { match: Match; states: State[
       last = state;
     }
   }
-  assert.equal(last.phase, 'capture', 'A legal move must finish sowing');
+  assert.equal(last.phase, 'capture', '合法手は石まきを完了しなければならない');
   const capture = result.events.find((event) => event.kind === 'capture');
   const captured = capture?.captured ?? 0;
   const afterCapture = capture?.board ?? last.board;
@@ -222,7 +223,7 @@ function observedMove(match: Match, pit: number): { match: Match; states: State[
   };
   states.push(finished);
   for (const state of states) {
-    assert.equal(sum(state.board) + state.hand, 48, 'Actual stones must be conserved');
+    assert.equal(sum(state.board) + state.hand, 48, '実コードの石の総数は保存されなければならない');
     assert.ok(state.board.every((count) => Number.isInteger(count) && count >= 0));
     assert.ok(Number.isInteger(state.hand) && state.hand >= 0);
   }
@@ -277,93 +278,130 @@ function verifyFault(config: string, invariant: string) {
   return { trace, output: result.output };
 }
 
-const small = run('Mancala.cfg');
-assert.equal(small.status, 0, small.output);
-assert.ok(small.output.includes('Model checking completed. No error has been found.'));
-console.log(
-  'Small model:',
-  small.output.match(/\d+ distinct states found, 0 states left on queue\./)?.[0],
-);
-
-const temp = mkdtempSync(join(tmpdir(), 'mancala-model-'));
-try {
-  const dump = join(temp, 'reachable');
-  const normal = run('Bridge.cfg', ['-dump', dump]);
-  assert.equal(normal.status, 0, normal.output);
-  assert.ok(normal.output.includes('Model checking completed. No error has been found.'));
-  const model = new Set(parseStates(readFileSync(dump + '.dump', 'utf8')).map(key));
-  const actual = actualReachable();
-  const modelOnly = [...model].filter((state) => !actual.states.has(state));
-  const codeOnly = [...actual.states].filter((state) => !model.has(state));
-  assert.deepEqual(modelOnly, [], 'Model states missing from actual code');
-  assert.deepEqual(codeOnly, [], 'Actual code states missing from model');
+function verifySmall() {
+  const small = run('Mancala.cfg');
+  assert.equal(small.status, 0, small.output);
+  assert.ok(small.output.includes('Model checking completed. No error has been found.'));
   console.log(
-    'Full-board fixture:',
-    JSON.stringify({
-      modelStates: model.size,
-      actualStates: actual.states.size,
-      decisionStates: actual.decisions,
-      legalMoveTransitions: actual.transitions,
-    }),
+    '縮小モデル:',
+    small.output.match(/(\d+) distinct states found, 0 states left on queue\./)?.[1] +
+      ' 状態、未探索キュー0',
   );
+}
 
-  for (const fault of faults) {
-    const reduced = verifyFault('Fault-' + fault.name + '.cfg', fault.invariant);
-    const full = verifyFault('Bridge-fault-' + fault.name + '.cfg', fault.invariant);
-    const picks = [...full.output.matchAll(/^State \d+: <Pick\((\d+)\)/gm)].map(
-      (match) => Number(match[1]) - 1,
-    );
-    assert.ok(picks.length > 0);
-    let match = start;
-    const observed: State[] = [initial(start)];
-    for (const pit of picks) {
-      const move = observedMove(match, pit);
-      observed.push(...move.states);
-      match = move.match;
-    }
-    assert.ok(observed.length >= full.trace.length);
-    for (let i = 0; i < full.trace.length - 1; i++) {
-      assert.equal(key(observed[i]), key(full.trace[i]), 'Trace diverged before injected fault');
-    }
-    const index = full.trace.length - 1;
-    const broken = full.trace[index];
-    const real = observed[index];
-    assert.notEqual(key(broken), key(real), 'Injected violation was reproduced by actual code');
-    assert.ok(
-      actual.states.has(key(real)),
-      'Actual state is not covered by the passing bridge model',
-    );
+function verifyAll() {
+  verifySmall();
+  const temp = mkdtempSync(join(tmpdir(), 'mancala-model-'));
+  try {
+    const dump = join(temp, 'reachable');
+    const normal = run('Bridge.cfg', ['-dump', dump]);
+    assert.equal(normal.status, 0, normal.output);
+    assert.ok(normal.output.includes('Model checking completed. No error has been found.'));
+    const model = new Set(parseStates(readFileSync(dump + '.dump', 'utf8')).map(key));
+    const actual = actualReachable();
+    const modelOnly = [...model].filter((state) => !actual.states.has(state));
+    const codeOnly = [...actual.states].filter((state) => !model.has(state));
+    assert.deepEqual(modelOnly, [], '実コードに存在しないモデルの状態');
+    assert.deepEqual(codeOnly, [], 'モデルに存在しない実コードの状態');
     console.log(
+      '実盤面終盤モデル:',
       JSON.stringify({
-        fault: fault.name,
-        invariant: fault.invariant,
-        reducedTraceStates: reduced.trace.length,
-        fullTraceStates: full.trace.length,
-        actualPitChoices: picks,
-        broken: {
-          phase: broken.phase,
-          stones: sum(broken.board) + broken.hand,
-          hand: broken.hand,
-          turn: broken.turn,
-          captured: broken.captured,
-          winner: broken.winner,
-          stores: [broken.board[6], broken.board[13]],
-        },
-        actual: {
-          phase: real.phase,
-          stones: sum(real.board) + real.hand,
-          hand: real.hand,
-          turn: real.turn,
-          captured: real.captured,
-          winner: real.winner,
-          stores: [real.board[6], real.board[13]],
-        },
+        モデル状態数: model.size,
+        実コード状態数: actual.states.size,
+        手の選択状態数: actual.decisions,
+        合法手遷移数: actual.transitions,
       }),
     );
+
+    for (const fault of faults) {
+      const reduced = verifyFault('Fault-' + fault.name + '.cfg', fault.invariant);
+      const full = verifyFault('Bridge-fault-' + fault.name + '.cfg', fault.invariant);
+      const picks = [...full.output.matchAll(/^State \d+: <Pick\((\d+)\)/gm)].map(
+        (match) => Number(match[1]) - 1,
+      );
+      assert.ok(picks.length > 0);
+      let match = start;
+      const observed: State[] = [initial(start)];
+      for (const pit of picks) {
+        const move = observedMove(match, pit);
+        observed.push(...move.states);
+        match = move.match;
+      }
+      assert.ok(observed.length >= full.trace.length);
+      for (let i = 0; i < full.trace.length - 1; i++) {
+        assert.equal(key(observed[i]), key(full.trace[i]), '意図した故障より前に手順が不一致');
+      }
+      const index = full.trace.length - 1;
+      const broken = full.trace[index];
+      const real = observed[index];
+      assert.notEqual(key(broken), key(real), '意図した違反が実コードでも再現された');
+      assert.ok(actual.states.has(key(real)), '実コードの状態が正常な実盤面モデルに含まれていない');
+      console.log(
+        JSON.stringify({
+          故障: fault.name,
+          不変条件: fault.invariant,
+          縮小版反例状態数: reduced.trace.length,
+          実盤面版反例状態数: full.trace.length,
+          実コードの穴選択: picks,
+          故障版: {
+            段階: broken.phase,
+            石の総数: sum(broken.board) + broken.hand,
+            手元の石: broken.hand,
+            手番: broken.turn,
+            横取り数: broken.captured,
+            勝者: broken.winner,
+            ストア: [broken.board[6], broken.board[13]],
+          },
+          実コード: {
+            段階: real.phase,
+            石の総数: sum(real.board) + real.hand,
+            手元の石: real.hand,
+            手番: real.turn,
+            横取り数: real.captured,
+            勝者: real.winner,
+            ストア: [real.board[6], real.board[13]],
+          },
+        }),
+      );
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
   }
-} finally {
-  rmSync(temp, { recursive: true, force: true });
+  console.log(
+    '両モデルで8種類の意図した故障を検出し、実コードとの差は故障した遷移で初めて発生した。',
+  );
 }
-console.log(
-  'All eight injected faults detected in both models; actual code replays diverge only at the injected fault.',
-);
+
+function main() {
+  const args = process.argv.slice(2);
+  if (args.length === 0) {
+    verifyAll();
+    return;
+  }
+  const { values } = parseArgs({
+    args,
+    options: { model: { type: 'string' }, fault: { type: 'string' } },
+  });
+  const model = values.model;
+  const faultName = values.fault;
+  assert.ok(
+    model === 'small' || model === 'bridge',
+    '使用方法: npm run verify:mancala -- --model small|bridge [--fault 故障名]',
+  );
+  if (faultName !== undefined) {
+    const fault = faults.find(({ name }) => name === faultName);
+    assert.ok(fault, '未定義の故障名: ' + faultName);
+    const config = (model === 'small' ? 'Fault-' : 'Bridge-fault-') + fault.name + '.cfg';
+    const result = verifyFault(config, fault.invariant);
+    console.log(result.output);
+    console.log('意図した反例を検出: ' + fault.invariant);
+    return;
+  }
+  const config = model === 'small' ? 'Mancala.cfg' : 'Bridge.cfg';
+  const result = run(config);
+  assert.equal(result.status, 0, result.output);
+  assert.ok(result.output.includes('Model checking completed. No error has been found.'));
+  console.log(result.output);
+}
+
+main();
