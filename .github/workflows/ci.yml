@@ -18,5 +18,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run verify:mancala:all
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
