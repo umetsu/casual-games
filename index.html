@@ -149,6 +149,46 @@
         background: #51988a;
         color: #fffdf4;
       }
+      .coin-preview {
+        background: #6e5736;
+      }
+      .coin-art {
+        display: grid;
+        grid-template-rows: 23% minmax(0, 1fr) 11%;
+        overflow: hidden;
+        gap: 3px;
+        background: #243e38;
+        border: 2px solid #987d4b;
+      }
+      .coin-plate {
+        background: #85a99b;
+        border-radius: 5px 5px 2px 2px;
+        border-bottom: 4px solid #b7d5bd;
+      }
+      .coin-field {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: 1px;
+        min-height: 0;
+        overflow: hidden;
+        padding: 2px;
+        background: #778d70;
+        border-bottom: 3px solid #d7bf7f;
+      }
+      .coin-field span {
+        height: 100%;
+        max-width: 100%;
+        aspect-ratio: 1;
+        place-self: center;
+        border: 2px solid #b58539;
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 24%, #fff0ab, #e3b95d 55%, #c28b35);
+      }
+      .coin-tray {
+        background: #142b28;
+        border-radius: 5px;
+      }
       .preview:hover {
         background: #245144;
       }
@@ -228,7 +268,7 @@
       <header>CASUAL GAMES <span id="environment"></span></header>
       <h1>ちょっと、ひと遊び。</h1>
       <p>ブラウザで楽しめる、シンプルなゲームを集めました。</p>
-      <h2>ゲーム一覧 <small>03</small></h2>
+      <h2>ゲーム一覧 <small>04</small></h2>
       <div class="game-grid">
         <a class="preview" href="./games/mancala/">
           <div class="preview-copy">
@@ -354,6 +394,55 @@
             <span class="sixteen">16</span>
             <span class="eight">8</span>
             <span class="four">4</span>
+          </div>
+        </a>
+        <a class="preview coin-preview" href="./games/coin-pusher/">
+          <div class="preview-copy">
+            <div class="tag">ARCADE / 04</div>
+            <h3>コインプッシャー</h3>
+            <p>コインを押して、手前のトレーに集めよう。</p>
+            <span class="play">遊ぶ →</span>
+          </div>
+          <div class="preview-art coin-art" aria-hidden="true">
+            <div class="coin-plate"></div>
+            <div class="coin-field">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="coin-tray"></div>
           </div>
         </a>
       </div>
