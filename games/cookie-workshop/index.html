@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#183f36" />
+    <title>クッキー工房 | Casual Games</title>
+    <link rel="stylesheet" href="./src/ui/style.css" />
+    <link rel="stylesheet" href="../shared/game-shell.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="back" href="../../">← ゲーム一覧</a>
+        <div class="brand">CASUAL GAMES <span> / 05</span></div>
+        <details id="settings" class="settings">
+          <summary><span aria-hidden="true">⚙</span> 設定</summary>
+          <section class="settings-panel" aria-label="ゲーム設定">
+            <div class="settings-heading">
+              <strong>ゲーム設定</strong
+              ><button type="button" id="close-settings" aria-label="設定を閉じる">×</button>
+            </div>
+            <div class="sound-controls" aria-label="サウンド設定">
+              <span>サウンド</span>
+              <button type="button" id="se-toggle" aria-pressed="true">効果音 ON</button>
+              <button type="button" id="bgm-toggle" aria-pressed="true">BGM ON</button>
+              <small id="sound-status" role="status" aria-live="polite"></small>
+            </div>
+            <button id="restart" type="button" class="secondary" aria-label="最初から">
+              新しいゲーム
+            </button>
+          </section>
+        </details>
+      </header>
+      <section class="intro">
+        <h1>クッキー工房</h1>
+      </section>
+      <section class="game-card" aria-label="クッキー工房">
+        <section class="stats" aria-label="生産状況">
+          <div><span>クッキー</span><strong id="cookies">0</strong></div>
+          <div><span>毎秒</span><strong id="rate">0</strong></div>
+          <div><span>累計</span><strong id="baked">0</strong></div>
+        </section>
+        <div class="workshop">
+          <section class="baking" aria-label="クッキーを焼く">
+            <div class="cookie-stage">
+              <button id="bake" class="cookie" type="button" aria-label="クッキーを焼く">
+                <span class="chip"></span><span class="chip"></span><span class="chip"></span
+                ><span class="chip"></span><span class="chip"></span><span class="chip"></span
+                ><span class="chip"></span>
+              </button>
+              <div id="crumbs" aria-hidden="true"></div>
+            </div>
+            <p class="tap-hint">タップして焼こう <strong id="power">+1</strong></p>
+            <p id="offline" class="offline" role="status" hidden></p>
+          </section>
+          <section class="shop" aria-label="工房の強化">
+            <h2>工房を育てる</h2>
+            <div id="equipment" class="equipment"></div>
+          </section>
+        </div>
+      </section>
+      <details class="rules">
+        <summary>遊び方</summary>
+        <p>クッキーをタップして焼き、貯めたクッキーで工房を強化しよう。</p>
+        <p>
+          お手伝い、オーブン、パン工房は自動でクッキーを焼きます。特製レシピは1回のタップで焼ける量を増やします。
+        </p>
+        <p>進み具合は端末に自動保存されます。閉じている間も最大8時間分の自動生産が進みます。</p>
+      </details>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

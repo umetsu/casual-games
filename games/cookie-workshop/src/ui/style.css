@@ -1,0 +1,242 @@
+:root {
+  --game-width: 800px;
+}
+.game-card {
+  background: #25473a;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 8px;
+  text-align: center;
+}
+.stats > div {
+  min-width: 0;
+  padding: 9px 4px;
+  border-radius: 12px;
+  background: #315748;
+}
+.stats span {
+  display: block;
+  color: #e9d9ba;
+  font-size: 0.75rem;
+}
+.stats strong {
+  display: block;
+  color: #fff5dd;
+  font-size: clamp(1.05rem, 4.5vw, 1.6rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.workshop {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 20px;
+  margin-top: 15px;
+  align-items: start;
+}
+.baking {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 260px;
+  padding: 12px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse, #f7dca1, #e7bb78);
+  color: #542f22;
+}
+.cookie-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.cookie {
+  appearance: none;
+  position: relative;
+  width: clamp(120px, 38vw, 190px);
+  aspect-ratio: 1;
+  border-radius: 48% 51% 46% 50%;
+  border: 5px solid #b26e35;
+  box-shadow:
+    inset 0 4px 8px #ffd790,
+    inset 0 -8px 10px #ac622d61,
+    0 8px 0 #9c572b,
+    0 13px 18px #6a3f3350;
+  background: radial-gradient(circle at 33% 26%, #f5c878, #d88c43 70%, #c77a3c);
+  touch-action: manipulation;
+  transition:
+    transform 75ms,
+    box-shadow 75ms;
+}
+.cookie:active {
+  transform: scale(0.94) translateY(4px);
+  box-shadow:
+    inset 0 4px 8px #ffd790,
+    inset 0 -8px 10px #ac622d61,
+    0 3px 0 #9c572b;
+}
+.chip {
+  position: absolute;
+  width: 12%;
+  height: 12%;
+  border-radius: 38% 55% 40% 60%;
+  background: #713a26;
+  box-shadow:
+    inset 2px 2px 0 #a76641,
+    0 2px 2px #8f452d65;
+}
+.chip:nth-child(1) {
+  left: 23%;
+  top: 21%;
+  transform: rotate(35deg);
+}
+.chip:nth-child(2) {
+  left: 62%;
+  top: 15%;
+}
+.chip:nth-child(3) {
+  left: 43%;
+  top: 43%;
+  transform: rotate(-25deg);
+}
+.chip:nth-child(4) {
+  left: 16%;
+  top: 57%;
+}
+.chip:nth-child(5) {
+  left: 69%;
+  top: 55%;
+  transform: rotate(40deg);
+}
+.chip:nth-child(6) {
+  left: 40%;
+  top: 77%;
+}
+.chip:nth-child(7) {
+  left: 82%;
+  top: 32%;
+  width: 8%;
+  height: 9%;
+}
+#crumbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gain {
+  position: absolute;
+  left: 46%;
+  top: 28%;
+  color: #fffdf0;
+  text-shadow:
+    0 2px 3px #63351e,
+    0 0 5px #63351e;
+  font-size: 1.5rem;
+  font-weight: 850;
+  animation: float-away 0.65s ease-out forwards;
+}
+@keyframes float-away {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-70px) scale(1.15);
+  }
+}
+.tap-hint {
+  margin: 16px 0 0;
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+.tap-hint strong {
+  color: #8b3f18;
+}
+.offline {
+  margin: 6px 0 0;
+  font-size: 0.76rem;
+  text-align: center;
+}
+.shop h2 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+  color: #fff6e2;
+}
+.equipment {
+  display: grid;
+  gap: 7px;
+}
+.upgrade {
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 49px;
+  padding: 7px 10px;
+  border: 1px solid #f3c980;
+  border-radius: 12px;
+  text-align: left;
+  color: #3c271a;
+  background: #ffdc9c;
+}
+.upgrade:disabled {
+  background: #e4e4d3;
+  color: #47594d;
+  border-color: #d4d8c7;
+  cursor: default;
+}
+.upgrade-icon {
+  font-size: 1.55rem;
+}
+.upgrade-name,
+.upgrade-cost,
+.upgrade-effect,
+.upgrade-level {
+  display: block;
+}
+.upgrade-name {
+  font-weight: 800;
+  font-size: 0.88rem;
+}
+.upgrade-effect,
+.upgrade-level {
+  font-size: 0.72rem;
+}
+.upgrade-cost {
+  font-weight: 800;
+  font-size: 0.86rem;
+  text-align: right;
+}
+.upgrade-level {
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .workshop {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    margin-top: 10px;
+  }
+  .baking {
+    min-height: 175px;
+    padding: 10px;
+  }
+  .cookie {
+    width: clamp(116px, 35vw, 150px);
+  }
+  .tap-hint {
+    margin-top: 12px;
+  }
+  .shop h2 {
+    margin-bottom: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cookie {
+    transition: none;
+  }
+  .gain {
+    animation: none;
+  }
+}

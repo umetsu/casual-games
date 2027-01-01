@@ -34,7 +34,8 @@ try {
       'portal headline fits on a single line',
     );
     const cards = await portal.locator('a.preview').all();
-    assert.ok(cards.length >= 4);
+    assert.ok(cards.length >= 5);
+    assert.equal(await portal.locator('a[href="./games/cookie-workshop/"]').count(), 1);
     assert.equal(await portal.locator('a[href="./games/coin-pusher/"]').count(), 1);
     const columns = await portal.locator('.game-grid').evaluate((el) => {
       return getComputedStyle(el).gridTemplateColumns.split(' ').length;
@@ -78,6 +79,7 @@ try {
       ['block-puzzle', '#hand'],
       ['2048', '.controls'],
       ['coin-pusher', '.controls'],
+      ['cookie-workshop', '#bake'],
     ]) {
       const page: Page = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
       if (slug === 'block-puzzle') {

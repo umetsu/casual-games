@@ -37,10 +37,12 @@ execFileSync(
 await cp(join(root, 'index.html'), join(dist, 'index.html'));
 await cp(join(root, 'games'), join(dist, 'games'), {
   recursive: true,
-  // 検証モデル・スクリプト・生成した反例はゲームの配信対象に含めない。
+  // 検証モデル・開発用スクリプト・生成した反例はゲームの配信対象に含めない。
   filter: (source) =>
     !/\.[cm]?ts$/.test(source) &&
-    !relative(join(root, 'games'), source).split(sep).includes('verification'),
+    !relative(join(root, 'games'), source)
+      .split(sep)
+      .some((part) => part === 'verification' || part === 'scripts'),
 });
 
 // 内容由来の識別子で Pages 再配信時の HTML・CSS・モジュールの新旧混在を防ぐ。

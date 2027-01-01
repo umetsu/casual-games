@@ -261,6 +261,31 @@
           margin-top: 22px;
         }
       }
+
+      .cookie-art {
+        position: relative;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: radial-gradient(ellipse, #fae1ac, #d9a268);
+      }
+      .cookie-mini {
+        width: 71%;
+        aspect-ratio: 1;
+        border: 4px solid #a96331;
+        border-radius: 48%;
+        background:
+          radial-gradient(circle at 22% 29%, #743925 0 6%, transparent 7%),
+          radial-gradient(circle at 63% 19%, #743925 0 6%, transparent 7%),
+          radial-gradient(circle at 47% 50%, #743925 0 7%, transparent 8%),
+          radial-gradient(circle at 76% 60%, #743925 0 6%, transparent 7%),
+          radial-gradient(circle at 25% 72%, #743925 0 6%, transparent 7%),
+          radial-gradient(circle at 58% 81%, #743925 0 6%, transparent 7%),
+          radial-gradient(circle at 30% 20%, #f6c883, #d68b44 80%);
+        box-shadow:
+          0 5px 0 #9b542b,
+          0 8px 12px #865b4050;
+      }
     </style>
   </head>
   <body>
@@ -443,6 +468,17 @@
               <span></span>
             </div>
             <div class="coin-tray"></div>
+          </div>
+        </a>
+        <a class="preview cookie-preview" href="./games/cookie-workshop/">
+          <div class="preview-copy">
+            <div class="tag">IDLE / 05</div>
+            <h3>クッキー工房</h3>
+            <p>タップで焼いて、工房を育てよう。</p>
+            <span class="play">遊ぶ →</span>
+          </div>
+          <div class="preview-art cookie-art" aria-hidden="true">
+            <div class="cookie-mini"></div>
           </div>
         </a>
       </div>
