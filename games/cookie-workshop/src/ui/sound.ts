@@ -1,6 +1,8 @@
 import { browserWindow } from '../../../shared/dom.js';
 import { bindSoundToggle } from '../../../shared/game-settings.js';
 
+export type SoundEffect = 'tap' | 'purchase' | 'appearance';
+
 const KEY = 'cookie-workshop-bgm-v1';
 const SE_KEY = 'cookie-workshop-se-v1';
 
@@ -17,7 +19,11 @@ export function createSound(root: Document) {
     return element;
   }
   const music = audio('bakery', 0.42, true);
-  const effects = { tap: audio('tap', 0.32), purchase: audio('purchase', 0.55) };
+  const effects: Record<SoundEffect, HTMLAudioElement> = {
+    tap: audio('tap', 0.32),
+    purchase: audio('purchase', 0.55),
+    appearance: audio('appearance', 0.64),
+  };
   const toggle = root.querySelector('#bgm-toggle');
   const status = root.querySelector('#sound-status');
 
@@ -87,7 +93,7 @@ export function createSound(root: Document) {
       for (const effect of Object.values(effects)) effect.pause();
     }
   });
-  function play(kind: 'tap' | 'purchase') {
+  function play(kind: SoundEffect) {
     if (!se || root.hidden || !effects[kind]) return;
     try {
       const effect = effects[kind];

@@ -91,3 +91,12 @@ encode(tap, 'tap');
 const purchase = new Float64Array(Math.round(0.39 * rate));
 for (const [i, note] of [72, 76, 79].entries()) tone(purchase, note, i * 0.08, 0.22, 0.23, 0.09);
 encode(purchase, 'purchase');
+
+// 新しい種類が現れたことを知らせる、明るいベル風の短い達成音。
+const appearance = new Float64Array(Math.round(0.72 * rate));
+for (const [index, note] of [76, 79, 84, 88].entries()) {
+  tone(appearance, note, index * 0.075, 0.43, 0.17, 0.17);
+}
+tone(appearance, 72, 0.23, 0.47, 0.1, 0.23);
+tone(appearance, 91, 0.24, 0.42, 0.08, 0.12);
+encode(appearance, 'appearance');

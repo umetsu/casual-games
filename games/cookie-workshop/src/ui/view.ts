@@ -12,6 +12,7 @@ import {
 } from '../domain/workshop.js';
 
 import { appearanceFor } from './cookie-appearance.js';
+import type { SoundEffect } from './sound.js';
 
 const formatter = new Intl.NumberFormat('ja-JP', { notation: 'compact', maximumFractionDigits: 1 });
 function number(value: number): string {
@@ -20,11 +21,7 @@ function number(value: number): string {
 
 type Actions = { tap: () => void; purchase: (item: Equipment) => boolean; restart: () => void };
 
-export function createView(
-  root: Document,
-  actions: Actions,
-  play: (kind: 'tap' | 'purchase') => void,
-) {
+export function createView(root: Document, actions: Actions, play: (kind: SoundEffect) => void) {
   const cookies = element(root, '#cookies', HTMLElement);
   const baked = element(root, '#baked', HTMLElement);
   const rate = element(root, '#rate', HTMLElement);
@@ -34,6 +31,7 @@ export function createView(
   const cookie = element(root, '.cookie', HTMLElement);
   const cookieName = element(root, '#cookie-name', HTMLElement);
   let powerValue = 1;
+  let previousBaked: number | undefined;
   const items = equipment.map((item) => {
     const button = root.createElement('button');
     button.className = 'upgrade';
@@ -88,7 +86,10 @@ export function createView(
     if (cookie.dataset.appearance !== appearance.id) {
       cookie.dataset.appearance = appearance.id;
       cookieName.textContent = appearance.name;
+      // 復元・リセット時ではなく、プレイ中に累計が増えて種類が変わった時だけ鳴らす。
+      if (previousBaked !== undefined && workshop.baked > previousBaked) play('appearance');
     }
+    previousBaked = workshop.baked;
     rate.textContent = number(production(workshop));
     powerValue = tapPower(workshop);
     power.textContent = '+' + number(powerValue);

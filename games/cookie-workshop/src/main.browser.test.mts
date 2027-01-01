@@ -128,7 +128,15 @@ try {
     hasTouch: true,
   });
   await flavors.addInitScript(() => {
-    const baked = new URL(location.href).searchParams.get('baked');
+    const params = new URL(location.href).searchParams;
+    const baked = params.get('baked');
+    const nativePlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (this.dataset.sound === 'appearance') {
+        this.dataset.playCount = String(Number(this.dataset.playCount ?? 0) + 1);
+      }
+      return nativePlay.apply(this, args);
+    };
     if (baked === null) return;
     localStorage.setItem(
       'cookie-workshop-v1',
@@ -137,7 +145,7 @@ try {
         workshop: {
           cookies: Number(baked),
           baked: Number(baked),
-          levels: { assistant: 0, oven: 0, bakery: 0, recipe: 0 },
+          levels: { assistant: 0, oven: 0, bakery: 0, recipe: Number(params.get('recipe') ?? 0) },
           remainder: 0,
         },
       }),
@@ -155,18 +163,26 @@ try {
     'caramel',
     'rainbow',
   ];
+  const milestones = [50, 125, 238, 408, 663, 1046, 1621, 2484, 3779, 5722];
+  const reward = flavors.locator('[data-sound="appearance"]');
   const backgrounds = new Set<string>();
   const shape = flavors.locator('.cookie');
   for (const [index, id] of expected.entries()) {
-    await flavors.goto(server.url + '/games/cookie-workshop/?baked=' + (index * 50 + 49));
+    await flavors.goto(server.url + '/games/cookie-workshop/?baked=' + (milestones[index] - 1));
     await flavors.locator('.upgrade').first().waitFor();
     assert.equal(await shape.getAttribute('data-appearance'), id);
     backgrounds.add(await shape.evaluate((node) => getComputedStyle(node).backgroundImage));
     const previousName = await flavors.locator('#cookie-name').innerText();
+    assert.equal(await reward.getAttribute('data-play-count'), null);
     await flavors.locator('#bake').tap({ position: { x: 10, y: 10 } });
     const next = expected[(index + 1) % expected.length];
     assert.equal(await shape.getAttribute('data-appearance'), next);
     assert.notEqual(await flavors.locator('#cookie-name').innerText(), previousName);
+    assert.equal(await reward.getAttribute('data-play-count'), '1');
+    await flavors.waitForFunction(() => {
+      const effect = document.querySelector('[data-sound="appearance"]');
+      return effect instanceof HTMLMediaElement && effect.currentTime > 0 && effect.volume > 0;
+    });
     if (process.env.COOKIE_SCREENSHOTS) {
       await flavors
         .locator('#bake')
@@ -174,6 +190,24 @@ try {
     }
   }
   assert.equal(backgrounds.size, 10);
+  // 最大レシピで連続タップしても、後半は見た目と達成音が頻繁に変わらない。
+  await flavors.goto(server.url + '/games/cookie-workshop/?baked=100000&recipe=50');
+  await flavors.locator('.upgrade').first().waitFor();
+  assert.equal(await shape.getAttribute('data-appearance'), 'sesame');
+  for (let i = 0; i < 20; i++) await flavors.locator('#bake').tap({ position: { x: 10, y: 10 } });
+  assert.equal(await shape.getAttribute('data-appearance'), 'sesame');
+  assert.equal(await reward.getAttribute('data-play-count'), null);
+  // 効果音OFFは達成音にも適用する。
+  await flavors.goto(server.url + '/games/cookie-workshop/?baked=124');
+  await flavors.locator('#settings > summary').tap();
+  await flavors.locator('#se-toggle').tap();
+  await flavors.locator('#close-settings').tap();
+  await flavors.locator('#bake').tap();
+  assert.equal(await shape.getAttribute('data-appearance'), 'matcha');
+  assert.equal(await reward.getAttribute('data-play-count'), null);
+  await flavors.locator('#settings > summary').tap();
+  await flavors.locator('#se-toggle').tap();
+  await flavors.locator('#close-settings').tap();
   await flavors.goto(server.url + '/games/cookie-workshop/?baked=50');
   await flavors.locator('[data-equipment="assistant"]').click();
   assert.equal(await shape.getAttribute('data-appearance'), 'double-chocolate');
@@ -186,6 +220,7 @@ try {
   await flavors.waitForFunction(
     () => document.querySelector('.cookie')?.getAttribute('data-appearance') === 'double-chocolate',
   );
+  assert.equal(await reward.getAttribute('data-play-count'), '1');
   await flavors.close();
   console.log('クッキー工房: スマホ・PC・保存・放置収益・BGMと効果音を確認');
 } finally {
