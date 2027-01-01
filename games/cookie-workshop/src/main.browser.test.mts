@@ -26,7 +26,31 @@ try {
     await assistant.waitFor();
     assert.equal(await assistant.isDisabled(), true);
     assert.equal(await cookies.innerText(), '0');
-    for (let i = 0; i < 15; i++) {
+    const panel = page.locator('.baking');
+    const bounds = await panel.boundingBox();
+    assert.ok(bounds);
+    // クッキー以外の背景・説明文を実際にタップして、各操作で1枚だけ増えることを確認する。
+    const positions = [
+      { x: 10, y: 10 },
+      { x: bounds.width - 10, y: 10 },
+    ];
+    for (const [index, position] of positions.entries()) {
+      if (mobile) await panel.tap({ position });
+      else await panel.click({ position });
+      assert.equal(await cookies.innerText(), String(index + 1));
+    }
+    const hint = page.locator('.tap-hint');
+    if (mobile) await hint.tap();
+    else await hint.click();
+    assert.equal(await cookies.innerText(), '3');
+    const cookie = page.locator('.cookie');
+    if (mobile) await cookie.tap();
+    else await cookie.click();
+    assert.equal(await cookies.innerText(), '4');
+    await bake.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await cookies.innerText(), '5');
+    for (let i = 5; i < 15; i++) {
       if (mobile) await bake.tap();
       else await bake.click();
     }

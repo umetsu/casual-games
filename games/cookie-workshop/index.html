@@ -42,18 +42,24 @@
           <div><span>累計</span><strong id="baked">0</strong></div>
         </section>
         <div class="workshop">
-          <section class="baking" aria-label="クッキーを焼く">
-            <div class="cookie-stage">
-              <button id="bake" class="cookie" type="button" aria-label="クッキーを焼く">
-                <span class="chip"></span><span class="chip"></span><span class="chip"></span
-                ><span class="chip"></span><span class="chip"></span><span class="chip"></span
-                ><span class="chip"></span>
-              </button>
-              <div id="crumbs" aria-hidden="true"></div>
-            </div>
-            <p class="tap-hint">タップして焼こう <strong id="power">+1</strong></p>
-            <p id="offline" class="offline" role="status" hidden></p>
-          </section>
+          <button
+            id="bake"
+            class="baking"
+            type="button"
+            aria-label="クッキーを焼く"
+            aria-describedby="offline"
+          >
+            <span class="cookie-stage" aria-hidden="true">
+              <span class="cookie">
+                <span class="chip"></span><span class="chip"></span><span class="chip"></span>
+                <span class="chip"></span><span class="chip"></span><span class="chip"></span>
+                <span class="chip"></span>
+              </span>
+              <span id="crumbs"></span>
+            </span>
+            <span class="tap-hint">タップして焼こう <strong id="power">+1</strong></span>
+            <span id="offline" class="offline" role="status" hidden></span>
+          </button>
           <section class="shop" aria-label="工房の強化">
             <h2>工房を育てる</h2>
             <div id="equipment" class="equipment"></div>
