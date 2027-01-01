@@ -14,14 +14,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm install --global npm@12.2.3 --ignore-scripts --no-audit --no-fund
       - run: npm ci
-      - run: npm audit
-      - run: npm run check
-      - run: npm run verify:mancala
       - run: npm run browser:install -- --with-deps
-      - run: npm run test:browser
+      - name: 検証ゲート
+        env:
+          GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$GATE_BASE" ] || [ "$GATE_BASE" = "0000000000000000000000000000000000000000" ]; then
+            npm run gate -- --all
+          else
+            npm run gate -- --base "$GATE_BASE"
+          fi

@@ -52,9 +52,11 @@ CPUの難易度差は `npm run benchmark:cpu` で比較できます。24種類�
 - `npm run typecheck`: TypeScriptコンパイラのstrict型チェック（出力なし）
 - `npm run build`: JavaScriptと静的アセットを `dist/` に生成
 - `npm run check`: lint、format check、型チェック、ユニットテストをまとめて実行
+- `npm run gate -- --plan`: 差分から設計・テストのレビュー観点を抽出
+- `npm run gate`: CIと同じ検証を実行し、結果と失敗履歴を記録（[検証ゲートの説明](scripts/gate/README.md)）
 - `npm run test:browser`: コロケーションされたブラウザE2Eテストを実行
 
-すべてのゲームのテストはNodeのglobで自動発見し、GitHub ActionsのCIでもこれらを実行します。
+すべてのゲームと開発基盤のテストはNodeのglobで自動発見し、GitHub ActionsのCIでは同じ検証ゲートを実行します。
 
 型エラーは型の定義・絞り込み・境界検証で解消します。any や型チェック抑制コメント・未検証の型アサーションは使用しません。
 

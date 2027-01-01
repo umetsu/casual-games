@@ -7,7 +7,7 @@
     "build": "node scripts/build.ts",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "dev": "npm run build && python3 -m http.server 8000 --directory dist",
-    "test": "npm run build && node --test \"dist/games/**/*.test.js\"",
+    "test": "npm run build && node --test \"dist/games/**/*.test.js\" \"dist/scripts/**/*.test.js\"",
     "test:browser": "npm run build && node --test \"dist/games/**/*.browser.test.mjs\"",
     "benchmark:cpu": "npm run build && node dist/games/mancala/src/application/opponent/difficulty.benchmark.mjs",
     "lint": "oxlint --deny-warnings",
@@ -16,7 +16,8 @@
     "format:check": "oxfmt --check",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "verify:mancala": "node node_modules/typescript/bin/tsc -p games/mancala/verification/tsconfig.json && node dist/verification/mancala/verification/verify-model.js",
-    "browser:install": "playwright install chromium"
+    "browser:install": "playwright install chromium",
+    "gate": "node node_modules/typescript/bin/tsc -p scripts/gate/tsconfig.json && node dist/gate/run.js"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

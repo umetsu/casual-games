@@ -28,5 +28,56 @@
     "browser": true,
     "node": true
   },
-  "ignorePatterns": ["dist/**", "test-results/**", "playwright-report/**"]
+  "ignorePatterns": ["dist/**", "test-results/**", "playwright-report/**"],
+  "overrides": [
+    {
+      "files": ["games/*/src/domain/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test-helper.ts", "**/*.benchmark.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": ["**/application/**", "**/ui/**", "**/main.js", "**/shared/**", "node:*"]
+          }
+        ],
+        "eslint/no-restricted-globals": [
+          "error",
+          "Date",
+          "performance",
+          "window",
+          "document",
+          "fetch",
+          "localStorage",
+          "sessionStorage",
+          "navigator",
+          "Audio",
+          "setTimeout",
+          "setInterval",
+          "requestAnimationFrame",
+          "globalThis",
+          "process"
+        ],
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "乱数は呼び出し側から渡す"
+          }
+        ]
+      }
+    },
+    {
+      "files": ["games/*/src/application/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test-helper.ts", "**/*.benchmark.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": ["**/ui/**", "**/main.js"]
+          }
+        ]
+      }
+    }
+  ]
 }
