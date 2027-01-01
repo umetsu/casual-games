@@ -121,6 +121,72 @@ try {
   assert.match(await offline.locator('#offline').innerText(), /放置中に \+60 枚/);
   assert.ok(Number(await offline.locator('#cookies').innerText()) >= 60);
   await offline.close();
+  // 実際の画面で全種類の変化、最後から先頭へのループ、購入後の外観保持を確認する。
+  const flavors = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await flavors.addInitScript(() => {
+    const baked = new URL(location.href).searchParams.get('baked');
+    if (baked === null) return;
+    localStorage.setItem(
+      'cookie-workshop-v1',
+      JSON.stringify({
+        savedAt: Date.now(),
+        workshop: {
+          cookies: Number(baked),
+          baked: Number(baked),
+          levels: { assistant: 0, oven: 0, bakery: 0, recipe: 0 },
+          remainder: 0,
+        },
+      }),
+    );
+  });
+  const expected = [
+    'chocolate-chip',
+    'double-chocolate',
+    'matcha',
+    'strawberry',
+    'lemon',
+    'blueberry',
+    'pistachio',
+    'sesame',
+    'caramel',
+    'rainbow',
+  ];
+  const backgrounds = new Set<string>();
+  const shape = flavors.locator('.cookie');
+  for (const [index, id] of expected.entries()) {
+    await flavors.goto(server.url + '/games/cookie-workshop/?baked=' + (index * 50 + 49));
+    await flavors.locator('.upgrade').first().waitFor();
+    assert.equal(await shape.getAttribute('data-appearance'), id);
+    backgrounds.add(await shape.evaluate((node) => getComputedStyle(node).backgroundImage));
+    const previousName = await flavors.locator('#cookie-name').innerText();
+    await flavors.locator('#bake').tap({ position: { x: 10, y: 10 } });
+    const next = expected[(index + 1) % expected.length];
+    assert.equal(await shape.getAttribute('data-appearance'), next);
+    assert.notEqual(await flavors.locator('#cookie-name').innerText(), previousName);
+    if (process.env.COOKIE_SCREENSHOTS) {
+      await flavors
+        .locator('#bake')
+        .screenshot({ path: process.env.COOKIE_SCREENSHOTS + '/flavor-' + index + '.png' });
+    }
+  }
+  assert.equal(backgrounds.size, 10);
+  await flavors.goto(server.url + '/games/cookie-workshop/?baked=50');
+  await flavors.locator('[data-equipment="assistant"]').click();
+  assert.equal(await shape.getAttribute('data-appearance'), 'double-chocolate');
+  await flavors.goto(server.url + '/games/cookie-workshop/');
+  await flavors.locator('.upgrade').first().waitFor();
+  assert.equal(await shape.getAttribute('data-appearance'), 'double-chocolate');
+  // 自動生産で境界をまたぐ場合も、同じ累計枚数のルールが適用される。
+  await flavors.goto(server.url + '/games/cookie-workshop/?baked=49');
+  await flavors.locator('[data-equipment="assistant"]').click();
+  await flavors.waitForFunction(
+    () => document.querySelector('.cookie')?.getAttribute('data-appearance') === 'double-chocolate',
+  );
+  await flavors.close();
   console.log('クッキー工房: スマホ・PC・保存・放置収益・BGMと効果音を確認');
 } finally {
   await browser?.close();

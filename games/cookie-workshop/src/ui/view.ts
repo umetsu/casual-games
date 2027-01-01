@@ -11,6 +11,8 @@ import {
   type Workshop,
 } from '../domain/workshop.js';
 
+import { appearanceFor } from './cookie-appearance.js';
+
 const formatter = new Intl.NumberFormat('ja-JP', { notation: 'compact', maximumFractionDigits: 1 });
 function number(value: number): string {
   return value < 10000 ? value.toLocaleString('ja-JP') : formatter.format(value);
@@ -29,6 +31,8 @@ export function createView(
   const power = element(root, '#power', HTMLElement);
   const offline = element(root, '#offline', HTMLElement);
   const crumbs = element(root, '#crumbs', HTMLElement);
+  const cookie = element(root, '.cookie', HTMLElement);
+  const cookieName = element(root, '#cookie-name', HTMLElement);
   let powerValue = 1;
   const items = equipment.map((item) => {
     const button = root.createElement('button');
@@ -80,6 +84,11 @@ export function createView(
     cookies.textContent = number(workshop.cookies);
     cookies.title = workshop.cookies.toLocaleString('ja-JP');
     baked.textContent = number(workshop.baked);
+    const appearance = appearanceFor(workshop.baked);
+    if (cookie.dataset.appearance !== appearance.id) {
+      cookie.dataset.appearance = appearance.id;
+      cookieName.textContent = appearance.name;
+    }
     rate.textContent = number(production(workshop));
     powerValue = tapPower(workshop);
     power.textContent = '+' + number(powerValue);

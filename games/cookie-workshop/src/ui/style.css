@@ -57,17 +57,30 @@
   place-items: center;
 }
 .cookie {
+  --dough-light: #f5c878;
+  --dough-dark: #d88c43;
+  --dough-edge: #c77a3c;
+  --crust: #b26e35;
+  --crust-shadow: #9c572b;
+  --highlight: #ffd790;
+  --chip: #713a26;
+  --chip-light: #a76641;
   position: relative;
   width: clamp(120px, 38vw, 190px);
   aspect-ratio: 1;
   border-radius: 48% 51% 46% 50%;
-  border: 5px solid #b26e35;
+  border: 5px solid var(--crust);
   box-shadow:
-    inset 0 4px 8px #ffd790,
-    inset 0 -8px 10px #ac622d61,
-    0 8px 0 #9c572b,
+    inset 0 4px 8px var(--highlight),
+    inset 0 -8px 10px #66351a35,
+    0 8px 0 var(--crust-shadow),
     0 13px 18px #6a3f3350;
-  background: radial-gradient(circle at 33% 26%, #f5c878, #d88c43 70%, #c77a3c);
+  background: radial-gradient(
+    circle at 33% 26%,
+    var(--dough-light),
+    var(--dough-dark) 70%,
+    var(--dough-edge)
+  );
   transition:
     transform 75ms,
     box-shadow 75ms;
@@ -75,18 +88,18 @@
 .baking:active .cookie {
   transform: scale(0.94) translateY(4px);
   box-shadow:
-    inset 0 4px 8px #ffd790,
-    inset 0 -8px 10px #ac622d61,
-    0 3px 0 #9c572b;
+    inset 0 4px 8px var(--highlight),
+    inset 0 -8px 10px #66351a35,
+    0 3px 0 var(--crust-shadow);
 }
 .chip {
   position: absolute;
   width: 12%;
   height: 12%;
   border-radius: 38% 55% 40% 60%;
-  background: #713a26;
+  background: var(--chip);
   box-shadow:
-    inset 2px 2px 0 #a76641,
+    inset 2px 2px 0 var(--chip-light),
     0 2px 2px #8f452d65;
 }
 .chip:nth-child(1) {
@@ -121,6 +134,159 @@
   top: 32%;
   width: 8%;
   height: 9%;
+}
+/* 生地とトッピングの両方を変え、色だけに頼らず違いを出す。 */
+.cookie[data-appearance='double-chocolate'] {
+  --dough-light: #a56c48;
+  --dough-dark: #6a3c2b;
+  --dough-edge: #503025;
+  --crust: #693e2b;
+  --crust-shadow: #45271b;
+  --highlight: #c18a60;
+  --chip: #e6c5a3;
+  --chip-light: #fff0d9;
+}
+.cookie[data-appearance='double-chocolate'] .chip {
+  border-radius: 18%;
+}
+.cookie[data-appearance='matcha'] {
+  --dough-light: #d6d997;
+  --dough-dark: #829b49;
+  --dough-edge: #667b39;
+  --crust: #6b813b;
+  --crust-shadow: #506430;
+  --highlight: #edf0bb;
+  --chip: #f5e3b8;
+  --chip-light: #fff7d7;
+  border-radius: 40% 47% 44% 49%;
+}
+.cookie[data-appearance='matcha'] .chip {
+  border-radius: 12% 35%;
+  transform: rotate(35deg);
+}
+.cookie[data-appearance='strawberry'] {
+  --dough-light: #ffd3c5;
+  --dough-dark: #e77e82;
+  --dough-edge: #cf626a;
+  --crust: #b85864;
+  --crust-shadow: #9a4552;
+  --highlight: #ffe9de;
+  --chip: #a82d4a;
+  --chip-light: #e07080;
+}
+.cookie[data-appearance='strawberry'] .chip {
+  border-radius: 50%;
+}
+.cookie[data-appearance='strawberry'] .chip:nth-child(even) {
+  --chip: #fff0d1;
+  --chip-light: #fff8e8;
+}
+.cookie[data-appearance='lemon'] {
+  --dough-light: #fff3b3;
+  --dough-dark: #e7c567;
+  --dough-edge: #d3aa4b;
+  --crust: #b7953e;
+  --crust-shadow: #9b7a2d;
+  --highlight: #fff9d8;
+  --chip: #fff9e5;
+  --chip-light: #ffffff;
+  border-radius: 35%;
+}
+.cookie[data-appearance='lemon'] .chip {
+  border-radius: 8%;
+  transform: rotate(45deg) scale(0.8);
+}
+.cookie[data-appearance='blueberry'] {
+  --dough-light: #ebc9e8;
+  --dough-dark: #b68bbd;
+  --dough-edge: #9a70a5;
+  --crust: #85608e;
+  --crust-shadow: #654a70;
+  --highlight: #f8def3;
+  --chip: #4f3d86;
+  --chip-light: #8974b7;
+}
+.cookie[data-appearance='blueberry'] .chip {
+  border-radius: 50%;
+}
+.cookie[data-appearance='blueberry'] .chip:nth-child(3n) {
+  transform: scale(1.3);
+}
+.cookie[data-appearance='pistachio'] {
+  --dough-light: #eee3b1;
+  --dough-dark: #c9b77a;
+  --dough-edge: #ab925c;
+  --crust: #a28750;
+  --crust-shadow: #826737;
+  --highlight: #f7edc6;
+  --chip: #779150;
+  --chip-light: #b2c37c;
+  border-radius: 37% 47% 35% 45%;
+}
+.cookie[data-appearance='pistachio'] .chip {
+  width: 9%;
+  height: 15%;
+  border-radius: 70% 20% 65% 30%;
+  transform: rotate(32deg);
+}
+.cookie[data-appearance='sesame'] {
+  --dough-light: #d8d5cd;
+  --dough-dark: #a3a19a;
+  --dough-edge: #888780;
+  --crust: #797972;
+  --crust-shadow: #65645e;
+  --highlight: #eceae0;
+  --chip: #3e3d3a;
+  --chip-light: #6a6863;
+}
+.cookie[data-appearance='sesame'] .chip {
+  width: 5%;
+  height: 9%;
+  border-radius: 70% 30%;
+  box-shadow:
+    8px 9px 0 -1px #4a4844,
+    -8px 6px 0 -1px #575550;
+}
+.cookie[data-appearance='caramel'] {
+  --dough-light: #efbe79;
+  --dough-dark: #b86c3e;
+  --dough-edge: #a85b30;
+  --crust: #9d572e;
+  --crust-shadow: #7c4122;
+  --highlight: #ffd69c;
+  --chip: #f1b25b;
+  --chip-light: #ffe0a3;
+  border-radius: 28%;
+}
+.cookie[data-appearance='caramel'] .chip {
+  border-radius: 16%;
+  transform: rotate(-16deg);
+  outline: 1px solid #9b562f;
+}
+.cookie[data-appearance='rainbow'] {
+  --dough-light: #fff0c6;
+  --dough-dark: #e3b77a;
+  --dough-edge: #ce985d;
+  --crust: #b5824b;
+  --crust-shadow: #956538;
+  --highlight: #fff5dc;
+}
+.cookie[data-appearance='rainbow'] .chip {
+  border-radius: 50%;
+  --chip: #dc6278;
+  --chip-light: #ffa2b2;
+}
+.cookie[data-appearance='rainbow'] .chip:nth-child(2n) {
+  --chip: #49a3c7;
+  --chip-light: #a0e2ed;
+}
+.cookie[data-appearance='rainbow'] .chip:nth-child(3n) {
+  --chip: #8cab53;
+  --chip-light: #d2e396;
+}
+.cookie[data-appearance='rainbow'] .chip:nth-child(5n) {
+  --chip: #e9a83b;
+  --chip-light: #ffe3a2;
 }
 #crumbs {
   position: absolute;

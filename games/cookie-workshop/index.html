@@ -47,17 +47,20 @@
             class="baking"
             type="button"
             aria-label="クッキーを焼く"
-            aria-describedby="offline"
+            aria-describedby="cookie-name offline"
           >
             <span class="cookie-stage" aria-hidden="true">
-              <span class="cookie">
+              <span class="cookie" data-appearance="chocolate-chip">
                 <span class="chip"></span><span class="chip"></span><span class="chip"></span>
                 <span class="chip"></span><span class="chip"></span><span class="chip"></span>
                 <span class="chip"></span>
               </span>
               <span id="crumbs"></span>
             </span>
-            <span class="tap-hint">タップして焼こう <strong id="power">+1</strong></span>
+            <span class="tap-hint"
+              ><span id="cookie-name">チョコチップ</span> ・ タップ
+              <strong id="power">+1</strong></span
+            >
             <span id="offline" class="offline" role="status" hidden></span>
           </button>
           <section class="shop" aria-label="工房の強化">
@@ -69,6 +72,7 @@
       <details class="rules">
         <summary>遊び方</summary>
         <p>クッキーをタップして焼き、貯めたクッキーで工房を強化しよう。</p>
+        <p>累計50枚ごとにクッキーの見た目が変わります。10種類を順番に巡ります。</p>
         <p>
           お手伝い、オーブン、パン工房は自動でクッキーを焼きます。特製レシピは1回のタップで焼ける量を増やします。
         </p>
