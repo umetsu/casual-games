@@ -1,3 +1,5 @@
+import { createVerificationPlan } from './verification-plan.js';
+
 /** 変更内容の種類から、設計・テスト・レビューに必要な観点を機械的に選ぶ。 */
 export const viewpoints = {
   domain: {
@@ -63,6 +65,7 @@ export function createPlan(paths: readonly string[]) {
   );
   return {
     changes,
+    verification: createVerificationPlan(changes),
     reviews: Object.entries(viewpoints)
       .filter(([category]) => categories.includes(category))
       .map(([category, viewpoint]) => ({

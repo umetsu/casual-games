@@ -5,10 +5,13 @@ import { parseArgs } from 'node:util';
 import { checkManifest, missingColocatedTests } from './checks.js';
 import { changedFiles, resolveBase, workspaceFiles } from './git.js';
 import { createPlan } from './plan.js';
+import { modelCoverage, scopeLabels, type Scope } from './verification-plan.js';
 
 type CheckStatus = '成功' | '失敗' | '未実行';
 interface Result {
   name: string;
+  scope: Scope;
+  formal: boolean;
   status: CheckStatus;
   exitCode: number | null;
   detail?: string;
@@ -34,6 +37,22 @@ const plan = createPlan(args.path ?? (base === null ? files : changedFiles(root,
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 const reviewPlan = {
   変更ファイル: plan.changes,
+  検証観点: plan.verification.map(({ id, label, purpose, files, selected, cases }) => ({
+    観点ID: id,
+    観点: label,
+    目的: purpose,
+    抽出結果: selected ? '確認候補' : '差分からは未抽出（不要・検証済みを意味しない）',
+    対象ファイル: files,
+    ケース: selected
+      ? cases.map(({ id, property, condition, scenarios, method }) => ({
+          ケースID: id,
+          性質: property,
+          守る条件の候補: condition,
+          検討するケース: scenarios,
+          確認方法の候補: method,
+        }))
+      : [],
+  })),
   レビュー観点: plan.reviews.map(({ category, label, design, test, files }) => ({
     分類ID: category,
     分類: label,
@@ -53,9 +72,15 @@ const npmVersion = execFileSync(process.execPath, [npm, '--version'], {
 }).trim();
 const manifest: unknown = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const results: Result[] = [];
-const checks: { name: string; run: () => { code: number; detail?: string } }[] = [
+const checks: {
+  name: string;
+  scope: Scope;
+  formal?: boolean;
+  run: () => { code: number; detail?: string };
+}[] = [
   {
     name: 'ドメイン・アプリケーションのテスト配置',
+    scope: 'common',
     run: () => {
       const missing = missingColocatedTests(files);
       return { code: missing.length ? 1 : 0, detail: missing.join('\n') };
@@ -63,6 +88,7 @@ const checks: { name: string; run: () => { code: number; detail?: string } }[] =
   },
   {
     name: '実行環境・依存の完全固定',
+    scope: 'common',
     run: () => {
       const failures = checkManifest(
         manifest,
@@ -73,14 +99,28 @@ const checks: { name: string; run: () => { code: number; detail?: string } }[] =
       return { code: failures.length ? 1 : 0, detail: failures.join('\n') };
     },
   },
-  ...[
-    { name: '既知の脆弱性監査', args: ['audit'] },
-    { name: '設計Lint・整形・型・単体テスト', args: ['run', 'check'] },
-    { name: 'マンカラ形式検証', args: ['run', 'verify:mancala'] },
-    { name: 'クッキー工房セーブ形式検証', args: ['run', 'verify:cookie-workshop'] },
-    { name: 'モバイル・PCブラウザテスト', args: ['run', 'test:browser'] },
-  ].map((check) => ({
+  ...(
+    [
+      { name: '既知の脆弱性監査', scope: 'common', args: ['audit'] },
+      { name: '設計Lint・整形・型・単体テスト', scope: 'both', args: ['run', 'check'] },
+      {
+        name: 'マンカラ形式検証',
+        scope: 'integrity',
+        formal: true,
+        args: ['run', 'verify:mancala'],
+      },
+      {
+        name: 'クッキー工房セーブ形式検証',
+        scope: 'integrity',
+        formal: true,
+        args: ['run', 'verify:cookie-workshop'],
+      },
+      { name: 'モバイル・PCブラウザテスト', scope: 'both', args: ['run', 'test:browser'] },
+    ] satisfies { name: string; scope: Scope; formal?: boolean; args: string[] }[]
+  ).map((check) => ({
     name: check.name,
+    scope: check.scope,
+    formal: 'formal' in check && check.formal === true,
     run: () => {
       const result = spawnSync(process.execPath, [npm, ...check.args], {
         cwd: root,
@@ -97,18 +137,38 @@ const checks: { name: string; run: () => { code: number; detail?: string } }[] =
 let failed = false;
 for (const check of checks) {
   if (failed) {
-    results.push({ name: check.name, status: '未実行', exitCode: null });
+    results.push({
+      name: check.name,
+      scope: check.scope,
+      formal: check.formal ?? false,
+      status: '未実行',
+      exitCode: null,
+    });
     continue;
   }
   console.log('\n検証開始: ' + check.name);
   try {
     const { code, detail } = check.run();
     failed = code !== 0;
-    results.push({ name: check.name, status: failed ? '失敗' : '成功', exitCode: code, detail });
+    results.push({
+      name: check.name,
+      scope: check.scope,
+      formal: check.formal ?? false,
+      status: failed ? '失敗' : '成功',
+      exitCode: code,
+      detail,
+    });
     if (failed && detail) console.error(detail);
   } catch (error) {
     failed = true;
-    results.push({ name: check.name, status: '失敗', exitCode: 1, detail: String(error) });
+    results.push({
+      name: check.name,
+      scope: check.scope,
+      formal: check.formal ?? false,
+      status: '失敗',
+      exitCode: 1,
+      detail: String(error),
+    });
     console.error(error);
   }
 }
@@ -116,11 +176,19 @@ const report = {
   HEAD: head,
   ベース: baseLabel,
   ...reviewPlan,
-  検証結果: results.map(({ name, status, exitCode, detail }) => ({
+  検証結果: results.map(({ name, scope, formal, status, exitCode, detail }) => ({
     検査: name,
+    検証領域: scopeLabels[scope],
+    形式検証: formal,
     状態: status,
     終了コード: exitCode,
     詳細: detail,
+  })),
+  形式検証の範囲: modelCoverage(results).map(({ id, label, checks }) => ({
+    観点ID: id,
+    観点: label,
+    登録状況: checks.length ? '登録済み（各モデルの有限範囲）' : '専用形式モデル未登録',
+    実行結果: checks.map(({ name, status }) => ({ 検査: name, 状態: status })),
   })),
   合否: failed ? '失敗' : '成功',
   振り返りの起点: results
