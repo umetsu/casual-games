@@ -19,7 +19,11 @@ function number(value: number): string {
   return value < 10000 ? value.toLocaleString('ja-JP') : formatter.format(value);
 }
 
-type Actions = { tap: () => void; purchase: (item: Equipment) => boolean; restart: () => void };
+type Actions = {
+  tap: () => Promise<boolean>;
+  purchase: (item: Equipment) => Promise<boolean>;
+  restart: () => Promise<boolean>;
+};
 
 export function createView(root: Document, actions: Actions, play: (kind: SoundEffect) => void) {
   const cookies = element(root, '#cookies', HTMLElement);
@@ -36,6 +40,7 @@ export function createView(root: Document, actions: Actions, play: (kind: SoundE
     const button = root.createElement('button');
     button.className = 'upgrade';
     button.type = 'button';
+    button.disabled = true;
     button.dataset.equipment = item.id;
     const icon = root.createElement('span');
     icon.className = 'upgrade-icon';
@@ -57,8 +62,8 @@ export function createView(root: Document, actions: Actions, play: (kind: SoundE
     details.append(cost, count);
     button.append(icon, description, details);
     element(root, '#equipment', HTMLElement).append(button);
-    button.addEventListener('click', () => {
-      if (actions.purchase(item)) play('purchase');
+    button.addEventListener('click', async () => {
+      if (await actions.purchase(item)) play('purchase');
     });
     return { item, button, cost, count };
   });
@@ -69,16 +74,18 @@ export function createView(root: Document, actions: Actions, play: (kind: SoundE
     crumbs.append(gain);
     while (crumbs.childElementCount > 8) crumbs.firstElementChild?.remove();
     setTimeout(() => gain.remove(), 650);
-    actions.tap();
+    void actions.tap();
     play('tap');
   });
   element(root, '#restart', HTMLButtonElement).addEventListener('click', () => {
     if (root.defaultView?.confirm('クッキーと強化をリセットしますか？')) {
-      actions.restart();
+      void actions.restart();
       crumbs.replaceChildren();
     }
   });
   function render(workshop: Workshop, bonus: number) {
+    element(root, '#bake', HTMLButtonElement).disabled = false;
+    element(root, '#restart', HTMLButtonElement).disabled = false;
     cookies.textContent = number(workshop.cookies);
     cookies.title = workshop.cookies.toLocaleString('ja-JP');
     baked.textContent = number(workshop.baked);

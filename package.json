@@ -17,7 +17,8 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "verify:mancala": "node node_modules/typescript/bin/tsc -p games/mancala/verification/tsconfig.json && node dist/verification/mancala/verification/verify-model.js",
     "browser:install": "playwright install chromium",
-    "gate": "node node_modules/typescript/bin/tsc -p scripts/gate/tsconfig.json && node dist/gate/run.js"
+    "gate": "node node_modules/typescript/bin/tsc -p scripts/gate/tsconfig.json && node dist/gate/run.js",
+    "verify:cookie-workshop": "node node_modules/typescript/bin/tsc -p games/cookie-workshop/verification/tsconfig.json && node dist/verification/cookie-workshop/verification/verify-save.js"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

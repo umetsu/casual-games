@@ -6,66 +6,56 @@ import {
   type Equipment,
   type Workshop,
 } from '../domain/workshop.js';
-import { decode, type Save } from './save.js';
+import type { Save } from './save.js';
+import type { createSaveStore } from './save-store.js';
+
+export type Action =
+  | { kind: 'start' | 'tick' | 'tap' | 'restart' }
+  | { kind: 'purchase'; item: Equipment };
+
+export function applyAction(current: Save, now: number, action: Action) {
+  if (action.kind === 'restart') {
+    return { save: { workshop: newWorkshop(), savedAt: now }, bought: false, offline: 0 };
+  }
+  const savedAt = Math.max(now, current.savedAt);
+  const advanced = advance(current.workshop, savedAt - current.savedAt);
+  const offline = action.kind === 'start' ? advanced.cookies - current.workshop.cookies : 0;
+  const workshop =
+    action.kind === 'tap'
+      ? bake(advanced)
+      : action.kind === 'purchase'
+        ? buy(advanced, action.item)
+        : advanced;
+  return {
+    save: { workshop, savedAt },
+    bought: action.kind === 'purchase' && workshop !== advanced,
+    offline,
+  };
+}
 
 type Dependencies = {
-  now: () => number;
-  read: () => string | null;
-  write: (save: Save) => void;
+  store: ReturnType<typeof createSaveStore>;
   render: (workshop: Workshop, offline: number) => void;
 };
 
 export function createController(deps: Dependencies) {
-  const initial = decode(deps.read(), deps.now());
-  let workshop = initial.workshop;
-  let savedAt = initial.savedAt;
   let offline = 0;
 
-  function updateTime() {
-    const now = deps.now();
-    if (now <= savedAt) return;
-    workshop = advance(workshop, now - savedAt);
-    savedAt = now;
+  async function dispatch(action: Action) {
+    const result = await deps.store.transact((current, now) => {
+      const result = applyAction(current, now, action);
+      return { save: result.save, result };
+    });
+    if (action.kind === 'start' || action.kind === 'restart') offline = result.offline;
+    deps.render(result.save.workshop, offline);
+    return result.bought;
   }
 
-  function refresh() {
-    deps.render(workshop, offline);
-    deps.write({ workshop, savedAt });
-  }
-
-  function start() {
-    const before = workshop.cookies;
-    updateTime();
-    offline = workshop.cookies - before;
-    refresh();
-  }
-
-  function tick() {
-    updateTime();
-    refresh();
-  }
-
-  function tap() {
-    updateTime();
-    workshop = bake(workshop);
-    refresh();
-  }
-
-  function purchase(item: Equipment) {
-    updateTime();
-    const next = buy(workshop, item);
-    const bought = next !== workshop;
-    workshop = next;
-    refresh();
-    return bought;
-  }
-
-  function restart() {
-    workshop = newWorkshop();
-    savedAt = deps.now();
-    offline = 0;
-    refresh();
-  }
-
-  return { start, tick, tap, purchase, restart };
+  return {
+    start: () => dispatch({ kind: 'start' }),
+    tick: () => dispatch({ kind: 'tick' }),
+    tap: () => dispatch({ kind: 'tap' }),
+    purchase: (item: Equipment) => dispatch({ kind: 'purchase', item }),
+    restart: () => dispatch({ kind: 'restart' }),
+  };
 }

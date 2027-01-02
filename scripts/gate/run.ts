@@ -77,6 +77,7 @@ const checks: { name: string; run: () => { code: number; detail?: string } }[] =
     { name: '既知の脆弱性監査', args: ['audit'] },
     { name: '設計Lint・整形・型・単体テスト', args: ['run', 'check'] },
     { name: 'マンカラ形式検証', args: ['run', 'verify:mancala'] },
+    { name: 'クッキー工房セーブ形式検証', args: ['run', 'verify:cookie-workshop'] },
     { name: 'モバイル・PCブラウザテスト', args: ['run', 'test:browser'] },
   ].map((check) => ({
     name: check.name,
